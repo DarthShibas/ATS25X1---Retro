@@ -9,6 +9,9 @@ No WiFi in normal use (only in the optional update screen), no decoders.
 
 > Hobby firmware written for one radio and tested on it. Keep a backup of the stock firmware before flashing (see README).
 
+## Changes in 6.4
+- XMAS is now HOLIDAYS, for Thanksgiving, Christmas and New Year: a turkey in a Santa hat whose tail bursts like fireworks, with snow and confetti falling.
+
 ## Changes in 6.3
 - Themes: the same set as on the other color radios. AMBER is now AUTUMN (falling leaves), GREEN is now SPRING (flower and petals), ARCTIC is now WINTER. New: SUMMER, SUNSET, NIGHT RED and NIGHT GREEN. The night themes use one color only, so your eyes stay used to the dark. FRI 13 stays special to this radio.
 

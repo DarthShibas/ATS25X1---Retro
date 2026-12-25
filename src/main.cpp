@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.3"
+#define FW_VERSION "6.4"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -102,7 +102,7 @@ static const uint8_t THEMES[NTHEMES][16][3] = {
   {{8,8,10},{28,20,22},{56,28,28},{146,66,60},{10,6,6},{168,22,22},{226,230,212},{78,80,72},{176,184,164},{192,200,180},{150,158,138},{22,30,22},{214,18,18},{100,168,84},{104,100,94},{255,255,255}},
   // 4 SHIBA: light cream, shiba orange and cocoa brown, white dial
   {{252,243,226},{246,206,148},{244,172,92},{255,226,178},{150,86,34},{226,130,44},{168,68,10},{186,128,70},{62,38,22},{255,251,240},{234,216,186},{62,38,22},{206,42,32},{36,118,52},{150,118,86},{62,38,22}},
-  // 5 CHRISTMAS: pine green, holly red, gold and snow white
+  // 5 HOLIDAYS: pine green, holly red, gold and snow white
   {{10,30,18},{20,58,34},{138,28,34},{214,76,74},{58,10,12},{218,176,64},{255,222,110},{122,94,26},{240,246,236},{232,240,226},{170,190,168},{16,60,30},{214,34,40},{80,208,110},{110,150,120},{255,255,255}},
   // 6 NEON: night purple with hot magenta and cyan
   {{10,6,26},{28,14,56},{58,22,96},{176,72,232},{8,4,18},{0,204,232},{255,64,206},{112,22,92},{220,230,255},{26,16,58},{12,6,32},{0,226,250},{255,50,92},{60,255,162},{124,104,176},{255,255,255}},
@@ -122,7 +122,7 @@ static const uint8_t THEMES[NTHEMES][16][3] = {
 // scope colours: dark -> mid -> bright, as indexes into the theme (6 = accent, 5 = brass, 12 = red, 8 = text, 0 = background)
 static const uint8_t SC_MID[NTHEMES] = {6, 6, 6, 12, 5, 12, 5, 5, 5, 5, 5, 5, 5};
 static const uint8_t SC_HI[NTHEMES]  = {8, 8, 13, 6, 8, 6, 6, 8, 6, 6, 6, 6, 6};
-static const char *THEME_NAMES[NTHEMES] = {"AUTUMN", "SPRING", "HALLOWEEN", "FRI 13", "SHIBA INU", "CHRISTMAS", "NEON", "WINTER", "DEFAULT",
+static const char *THEME_NAMES[NTHEMES] = {"AUTUMN", "SPRING", "HALLOWEEN", "FRI 13", "SHIBA INU", "HOLIDAYS", "NEON", "WINTER", "DEFAULT",
                                              "SUMMER", "SUNSET", "NIGHT RED", "NIGHT GREEN"};
 // the order in the menu; the numbers above are what is saved, so they never change
 static const uint8_t THEME_ORDER[NTHEMES] = {8, 1, 9, 0, 7, 10, 6, 2, 5, 4, 3, 11, 12};
@@ -1625,18 +1625,32 @@ static void drawWalker(TFT_eSPI &g, int x, int y, bool right, int frame, int sc,
       g.fillCircle(mx, my + dl, sc > 1 ? 2 : 1, C_RED);
       break;
     }
-    case 5: {                                              // CHRISTMAS: a little tree with blinking lights
-      g.fillRect(cx - sc, y + 14 * sc, 2 * sc, 2 * sc, RGB565(120, 70, 30));
-      g.fillTriangle(cx, y + 2 * sc, cx - 6 * sc, y + 9 * sc, cx + 6 * sc, y + 9 * sc, RGB565(48, 176, 76));
-      g.fillTriangle(cx, y + 5 * sc, cx - 8 * sc, y + 14 * sc, cx + 8 * sc, y + 14 * sc, RGB565(28, 130, 56));
-      g.fillCircle(cx, y + sc + bob, sc + 1, RGB565(255, 224, 70));
-      int lr = (sc + 1) / 2;
-      static const uint16_t LC[3] = {RGB565(255, 60, 60), RGB565(255, 224, 70), RGB565(90, 170, 255)};
-      g.fillCircle(cx - 3 * sc, y + 8 * sc, lr, LC[(ph) % 3]);
-      g.fillCircle(cx + 3 * sc, y + 8 * sc, lr, LC[(ph + 1) % 3]);
-      g.fillCircle(cx - 4 * sc, y + 12 * sc, lr, LC[(ph + 2) % 3]);
-      g.fillCircle(cx, y + 11 * sc, lr, LC[(ph) % 3]);
-      g.fillCircle(cx + 4 * sc, y + 12 * sc, lr, LC[(ph + 1) % 3]);
+    case 5: {                                              // HOLIDAYS: a turkey in a Santa hat, its tail bursting like fireworks
+      const uint16_t R = RGB565(220, 36, 44), G = RGB565(34, 160, 72), Y = RGB565(255, 200, 50), U = RGB565(70, 150, 255),
+                     B = RGB565(136, 72, 32), B2 = RGB565(196, 124, 62), N = RGB565(255, 160, 30), Wt = 0xFFFF;
+      const uint16_t F[5] = {R, G, Y, R, G};
+      int ty = y + 10 * sc;
+      for (int k = 0; k < 5; k++)
+        for (int d = -1; d <= 1; d += 2) {
+          float a = (100 - k * 21) * 0.0174533f, sn = sinf(a) * d, cs = cosf(a), px = cs, py = -sn;
+          auto X = [&](float r2, float o) { return cx + (int)lroundf((r2 * sn + o * px) * sc); };
+          auto Yy = [&](float r2, float o) { return ty - (int)lroundf((r2 * cs + o * py) * sc); };
+          g.fillTriangle(X(2, 0), Yy(2, 0), X(6.6f, -1.3f), Yy(6.6f, -1.3f), X(6.6f, 1.3f), Yy(6.6f, 1.3f), F[k]);
+          g.fillTriangle(X(8.4f, 0), Yy(8.4f, 0), X(6.6f, -1.3f), Yy(6.6f, -1.3f), X(6.6f, 1.3f), Yy(6.6f, 1.3f), F[k]);
+          if (((ph + k) % 3) == 0) g.fillCircle(X(9.6f, 0), Yy(9.6f, 0), sc / 2, (k & 1) ? U : Y);          // sparks
+        }
+      g.fillRect(cx - 2 * sc, y + 14 * sc, sc, (frame & 1) ? 2 * sc : sc, N);
+      g.fillRect(cx + sc, y + 14 * sc, sc, (frame & 1) ? sc : 2 * sc, N);
+      g.fillEllipse(cx, y + 11 * sc, 4 * sc, 4 * sc, B);
+      g.fillEllipse(cx, y + 12 * sc, 2 * sc, 5 * sc / 2, B2);
+      g.fillCircle(cx, y + 6 * sc, 2 * sc, B);
+      int e = sc > 1 ? sc / 2 : 1;
+      g.fillRect(cx - sc - e / 2, y + 5 * sc, sc, sc, Wt); g.fillRect(cx + e / 2 + (sc > 1 ? 0 : 1), y + 5 * sc, sc, sc, Wt);
+      g.fillRect(cx - sc + e / 2, y + 5 * sc + e / 2, e, e, 0); g.fillRect(cx + e / 2 + (sc > 1 ? 0 : 1), y + 5 * sc + e / 2, e, e, 0);
+      g.fillTriangle(cx - sc, y + 6 * sc + e, cx + sc, y + 6 * sc + e, cx, y + 8 * sc, N);
+      g.fillTriangle(cx, y + sc, cx - 2 * sc - e, y + 4 * sc, cx + 2 * sc + e, y + 4 * sc, R);
+      g.fillRect(cx - 5 * sc / 2, y + 4 * sc - e, 5 * sc + 1, sc, Wt);
+      g.fillCircle(cx, y + sc, e, Wt);
       break;
     }
     case 6: {                                              // NEON: dancing equalizer bars
@@ -1681,7 +1695,7 @@ static void drawWalker(TFT_eSPI &g, int x, int y, bool right, int frame, int sc,
   }
 }
 
-// ---- falling things per theme: snow (XMAS, WINTER), blood drops (FRI 13), bones (SHIBA), little pumpkins (HALLOWEEN),
+// ---- falling things per theme: snow and confetti (HOLIDAYS), snow (WINTER), blood drops (FRI 13), bones (SHIBA), little pumpkins (HALLOWEEN),
 //      leaves (AUTUMN), petals (SPRING), rising sparks (SUMMER), sparkles (NEON, SUNSET). Drawn over the dial window and over the whole screensaver.
 struct Fx { int16_t x, y; uint8_t v, sz, ph; };
 static Fx fxD[6], fxS[16];
@@ -1740,7 +1754,12 @@ static void fxDrawOne(TFT_eSPI &g, const Fx &p) {
     case 6: { uint16_t c = (p.ph & 1) ? C_BRASS : C_AMBER; g.drawFastHLine(x - 2, y, 5, c); g.drawFastVLine(x, y - 2, 5, c); g.drawPixel(x, y, C_CREAM); break; }
     case 11: case 12:
     case 8: break;                                                     // DEFAULT and the night themes: nothing falls, a calm screen
-    default: {                                                         // 5 XMAS, 7 WINTER: snowflake
+    default: {                                                         // 5 HOLIDAYS, 7 WINTER: snowflake
+      if (theme == 5 && (p.sz & 1)) {                                  // HOLIDAYS: every other one is confetti
+        static const uint16_t CF[4] = {RGB565(255, 200, 50), RGB565(230, 50, 60), RGB565(50, 190, 90), RGB565(80, 160, 255)};
+        if ((p.ph >> 2) & 1) g.fillRect(x - 1, y - 2, 2, 5, CF[(p.v + (x >> 6)) & 3]); else g.fillRect(x - 2, y, 5, 2, CF[(p.v + (x >> 6)) & 3]);
+        break;
+      }
       uint16_t c = (theme == 5) ? (uint16_t)0xFFFF : C_CREAM;
       int r = p.sz ? 3 : 2;
       g.drawFastHLine(x - r, y, 2 * r + 1, c); g.drawFastVLine(x, y - r, 2 * r + 1, c);
@@ -2626,7 +2645,7 @@ button{background:#ffb000;border:0;padding:12px 28px;font-size:18px;font-weight:
 <script>
 var F=[['vol','Volume (0-30)','n',0,30],['bright','Screen brightness (1-10)','n',1,10],
 ['dim','Dim the screen after',['Off','15 sec','30 sec','1 min','2 min','5 min']],
-['theme','Theme',['Autumn','Spring','Halloween','FRI 13','Shiba Inu','Christmas','Neon','Winter','Default','Summer','Sunset','Night Red','Night Green']],['dial','Dial style',['Retro','Graph (blood on FRI 13)','Signal trend']],
+['theme','Theme',['Autumn','Spring','Halloween','FRI 13','Shiba Inu','Holidays','Neon','Winter','Default','Summer','Sunset','Night Red','Night Green']],['dial','Dial style',['Retro','Graph (blood on FRI 13)','Signal trend']],
 ['scsp','Scope sweep speed',['Fine','Normal','Fast']],['ascan','Graph auto scan',['Off','Once per band','Every 30 s','Every 60 s','Live (non-stop)']],
 ['hwm','Hardware mute pin (try if sweeps chirp)',['Off','High = mute','Low = mute']],
 ['att','AGC / attenuator',['Auto','ATT 6','ATT 12','ATT 18','ATT 24','ATT 30','ATT 36']],
@@ -4085,7 +4104,7 @@ static void splash() {
   tft.setTextSize(1);
   txt("RETRO RECEIVER", 160, 164, 4, subC, panel, MC_DATUM);
   static const char *TAGS[NTHEMES] = {"AUTUMN EDITION", "SPRING EDITION", "HAPPY HALLOWEEN EDITION", "FRIDAY THE 13TH EDITION", "SHIBA INU EDITION",
-    "MERRY CHRISTMAS EDITION", "NEON NIGHTS EDITION", "WINTER EDITION", "FM RDS   AM   SSB", "SUMMER EDITION", "SUNSET EDITION", "NIGHT EDITION", "NIGHT EDITION"};
+    "HAPPY HOLIDAYS EDITION", "NEON NIGHTS EDITION", "WINTER EDITION", "FM RDS   AM   SSB", "SUMMER EDITION", "SUNSET EDITION", "NIGHT EDITION", "NIGHT EDITION"};
   const char *tag = TAGS[theme];
   txt(tag, 160, 200, 2, nightColor(0xFFFF), panel, MC_DATUM);                         // edition line in white
   txt("SOFTWARE VERSION " FW_VERSION, 160, 218, 2, subC, panel, MC_DATUM);   // version on every boot screen
