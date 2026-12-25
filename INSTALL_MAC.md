@@ -192,7 +192,7 @@ The radio can keep 36 saved stations ("presets"). You can copy them to your Mac,
 6. On the radio, tap **DONE RESTART**, and your new stations are in **MEM**. Switch your Mac back to your normal WiFi.
 
 ## Fun: change the look
-In **MENU** (page 1), the **THEME** row has nine looks: **DEFAULT**, AMBER, GREEN, HALLOWEEN, **FRI 13**, **SHIBA INU**, CHRISTMAS, NEON and ARCTIC. Tap **+** or **-** to switch. The whole radio changes colour right away.
+In **MENU** (page 1), the **THEME** row has thirteen looks: **DEFAULT**, SPRING, SUMMER, AUTUMN, WINTER, SUNSET, NEON, HALLOWEEN, CHRISTMAS, **SHIBA INU**, **FRI 13**, NIGHT RED and NIGHT GREEN. Tap **+** or **-** to switch. The whole radio changes colour right away.
 
 ## Sleep timer, simply
 In **MENU** you can set a **sleep timer** (15, 30, 60 or 90 minutes). When time is up the radio goes to sleep all by itself, like a bedtime radio. **Press the knob to wake it up.** (To really turn it off, still slide the POWER switch.)

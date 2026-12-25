@@ -9,6 +9,9 @@ No WiFi in normal use (only in the optional update screen), no decoders.
 
 > Hobby firmware written for one radio and tested on it. Keep a backup of the stock firmware before flashing (see README).
 
+## Changes in 6.3
+- Themes: the same set as on the other color radios. AMBER is now AUTUMN (falling leaves), GREEN is now SPRING (flower and petals), ARCTIC is now WINTER. New: SUMMER, SUNSET, NIGHT RED and NIGHT GREEN. The night themes use one color only, so your eyes stay used to the dark. FRI 13 stays special to this radio.
+
 ## Changes in 6.2
 - NEW theme DEFAULT: black, white and blue, green and red only where they mean something. The same look as the Default theme of MIKA on the RT-890. It has a little radio as its character and nothing falling. A new radio, or RESTORE DEFAULT SETTINGS, starts with it; the theme you use now stays when you update.
 
