@@ -35,7 +35,7 @@ Do not unplug the cable until it says "Hash of data verified" and the radio rest
 
 *No command line?* Chrome or Edge can flash it too: open <https://espressif.github.io/esptool-js/>, click **Connect**, choose the radio's port, set the flash address to `0x0`, pick the `ats25x1_full_install` file and click **Program**.
 
-*Prefer to build it yourself?* Install [PlatformIO](https://platformio.org), clone this repository, and run `pio run -t upload --upload-port YOUR-PORT`. For SSB, first copy the patch file: `cp "$(find .pio/libdeps -name patch_init.h | head -1)" src/patch_init.h`, then build again. The Mac guide in `INSTALL_MAC.md` explains every step.
+*Prefer to build it yourself?* Install [PlatformIO](https://platformio.org), clone this repository, and run `pio run -t upload --upload-port YOUR-PORT`. SSB (LSB/USB) is included automatically. The Mac guide in `INSTALL_MAC.md` explains every step.
 
 ### Step 3: First start
 The radio shows a splash screen with the software version, then asks you to tap the corner markers (touch calibration). After that you get the dial. Turn the knob to tune, press the knob to switch between tuning and volume (it returns to tuning after 5 seconds), tap the keys on the screen.

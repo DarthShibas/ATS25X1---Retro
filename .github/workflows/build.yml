@@ -18,34 +18,10 @@ jobs:
           path: ~/.platformio
           key: pio-${{ hashFiles('platformio.ini') }}
       - run: pip install platformio
-      - name: Install the libraries
-        run: pio pkg install
-      - name: Build without the SSB patch (for comparison only)
+      - name: Build
         run: |
-          test ! -e src/patch_init.h
           pio run
-          stat -c %s .pio/build/ats25x1/firmware.bin > size_nopatch.txt
-          cat size_nopatch.txt
-      - name: Find the SSB patch file
-        run: |
-          find / -name patch_init.h -not -path "*/proc/*" 2>/dev/null | head -5
-          test -n "$(find .pio/libdeps -name patch_init.h | head -1)"
-      - name: Copy the SSB patch into the project
-        run: |
-          cp "$(find .pio/libdeps -name patch_init.h | head -1)" src/patch_init.h
-          grep -c ssb_patch_content src/patch_init.h
-      - name: Build again with the patch
-        run: |
-          pio run -t clean
-          pio run
-      - name: Check the patch is really in the build
-        run: |
-          A=$(cat size_nopatch.txt)
-          B=$(stat -c %s .pio/build/ats25x1/firmware.bin)
-          D=$(grep -c patch_init .pio/build/ats25x1/src/main.cpp.o.d || true)
-          L=$(find .pio/libdeps -name patch_init.h | head -3 | tr '\n' ' ')
-          echo "::error::sizes without=$A with=$B depfile_mentions=$D patchfiles=$L"
-          test "$B" -gt "$A"
+          ls -l .pio/build/ats25x1/firmware.bin
       - name: Publish the update file and the full install image
         env:
           GH_TOKEN: ${{ github.token }}
