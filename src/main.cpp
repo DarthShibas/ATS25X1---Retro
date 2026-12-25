@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "5.7"
+#define FW_VERSION "5.8"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -1089,6 +1089,8 @@ static void cleanRds(char *dst, const char *src, size_t n) {   // radio text end
 static int alnumCount(const char *t) { int n = 0; for (; *t; t++) if ((*t >= '0' && *t <= '9') || (*t >= 'A' && *t <= 'Z') || (*t >= 'a' && *t <= 'z')) n++; return n; }
 template <typename T> static auto rdsPi(T &r, int) -> decltype(r.getRdsPI()) { return r.getRdsPI(); }
 template <typename T> static uint16_t rdsPi(T &, ...) { return 0; }
+template <typename T> static auto rdsPeek(T &r, int) -> decltype(r.getRdsStatus(0, 0, 1), uint8_t()) { r.getRdsStatus(0, 0, 1); return r.getNumRdsFifoUsed(); }   // look at the queue without taking a group
+template <typename T> static uint8_t rdsPeek(T &, ...) { return 255; }                                                                                         // library cannot peek: old behaviour
 static bool piToCall(uint16_t pi, char *out) {           // US RBDS: the PI code of a four-letter K/W call sign
   uint32_t n; char first;
   if (pi >= 0x1000 && pi <= 0x54A7) { first = 'K'; n = pi - 0x1000; }
@@ -1109,8 +1111,10 @@ static void pollRds() {
     }
   }
   for (uint8_t n = 0; n < 10; n++) {
+    uint8_t fu = rdsPeek(rx, 0);
+    if (fu == 0) break;                                      // nothing new waiting: never count the same group twice
     rx.getRdsStatus();
-    if (!rx.getRdsReceived()) break;                         // queue is empty
+    if (fu == 255 && !rx.getRdsReceived()) break;            // (fallback) queue is empty
     uint32_t t = millis();
     dgSync = rx.getRdsSync() ? 1 : 0;
     if (dgSync) {

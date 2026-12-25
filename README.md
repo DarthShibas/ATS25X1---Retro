@@ -11,6 +11,9 @@ No WiFi in normal use (only in the optional update screen), no decoders.
 > The pin map comes from the stock `setting.ini` defaults. Expect to tune a few things on first boot
 > (see Troubleshooting). Keep the stock-firmware backup before flashing.
 
+## Changes in 5.8
+- RDS: groups were being counted again and again (about 31 per second, real RDS is about 11). The radio now only takes a group when one is really waiting, so votes, quality and RDS TEST numbers are real.
+
 ## Changes in 5.7
 - Fixed: pressing the knob to select volume was cancelled instantly (a timing slip in the 5-second return-to-tune check), so the knob kept tuning.
 
