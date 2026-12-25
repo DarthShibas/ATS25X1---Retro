@@ -18,5 +18,5 @@ cp .pio/build/ats25x1/firmware.bin "$OUT"
 
 echo
 echo "Done!  Update file:  $OUT"
-echo "On the radio: MENU > WIFI UPDATE, then open the address shown in Chrome, Edge, Firefox or Safari"
+echo "On the radio: MENU > WIFI > FIRMWARE UPDATE, then open the address shown in Chrome, Edge, Firefox or Safari"
 echo "and upload that file."

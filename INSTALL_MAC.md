@@ -66,21 +66,7 @@ pio run
 ```
     The first time it downloads a lot of parts. This can take 5 to 10 minutes. At the end you should see a green **SUCCESS**.
 
-12. **Get the SSB patch** (without it, the radio works but has no LSB/USB). Paste, Return:
-```
-cp "$(find .pio/libdeps -name patch_init.h | head -1)" src/patch_init.h
-```
-13. Check it copied right (paste, Return):
-```
-grep -c ssb_patch_content src/patch_init.h
-```
-    You should see a number bigger than 0. If you see `0` or an error, stop and tell me.
-
-14. Build again so the patch is included (paste, Return):
-```
-pio run
-```
-    Look for **SUCCESS** again.
+12. (SSB LSB/USB is already included, nothing extra to do.)
 
 ---
 
@@ -144,7 +130,7 @@ bash make_update.sh
    It builds the firmware and puts a file like **ats25x1_update_vX.Y.bin** on your **Desktop**. That's the file you give the radio. (Not the `ats25x1_backup.bin` one! The radio will politely refuse that one.)
 
 ### 9b. Send it to the radio, the first time (radio's own WiFi)
-1. On the radio tap **MENU**, then **WIFI UPDATE**. The screen shows a WiFi name, a password and a web address.
+1. On the radio tap **MENU**, then the **WIFI** key, then **FIRMWARE UPDATE**. The screen shows a WiFi name, a password and a web address.
 2. On your Mac click the **WiFi icon** at the top of the screen, pick **ATS25X1-UPDATE** and type the password from the radio. (If the Mac says "no internet", that's fine. Stay connected.)
 3. Open **Chrome, Edge, Firefox or Safari**. Type **http://192.168.4.1** in the address bar and press Return.
 4. Click **Choose File**, pick **ats25x1_update_vX.Y.bin** from the Desktop, then click **UPLOAD**.
@@ -152,15 +138,15 @@ bash make_update.sh
 6. On your Mac, click the WiFi icon and **go back to your normal WiFi**.
 
 ### 9c. Make it even easier (do this once): use your home WiFi
-On that same web page, scroll down to the **Home WiFi** box, type your home WiFi name and password, and click **Save**. Then on the radio tap **CANCEL & RESTART**.
+On that same web page, scroll down to the **Home WiFi** box, type your home WiFi name and password, and click **Save**. Then on the radio tap **DONE RESTART**.
 
-From then on, when you tap **MENU > WIFI UPDATE**:
+From then on, when you open **FIRMWARE UPDATE** from the WIFI menu:
 - The radio joins your home WiFi by itself (your Mac never has to leave its normal WiFi).
 - On your Mac open **http://ats25x1.local** in your browser. (If that doesn't open, use the address the radio shows under "or http://...".)
 - The browser asks you to sign in. Type **radio** as the user name and the **8-digit PIN shown on the radio** as the password. (The PIN is new every time.)
 - Then pick the file and click UPLOAD, same as before.
 
-If your home WiFi is switched off or too far away, the radio just uses its own WiFi like in 9b. To change or forget the saved home WiFi, tap **RADIO WIFI** on the radio's update screen.
+If your home WiFi is switched off or too far away, the radio just uses its own WiFi like in 9b. To change or forget the saved home WiFi use **WIFI SETUP** or **WIFI FORGET** in the WIFI menu.
 
 **Good to know:** the update page closes itself after 10 minutes if you do nothing. If you change your mind, tap **CANCEL** on the radio and everything goes back to normal.
 
@@ -192,21 +178,21 @@ Your saved stations, settings and touch calibration stay on the radio. New setti
 ---
 
 ## Part 9e: Change the radio's settings from your browser
-On the same update web page (Part 9b/9c), scroll to the **Radio settings** box. It has a drop-down or a number for each setting in the radio's own menu, and a few more: volume, brightness, theme, knob direction, backlight and so on. **Pick a value and it is saved right away**, no Save button. If you make a mess, press **RESTORE DEFAULT SETTINGS**. (Your saved stations, WiFi and touch calibration are not touched.) Theme and dial style show up on the radio when you tap **CANCEL & RESTART** to leave update mode.
+On the same update web page (Part 9b/9c), scroll to the **Radio settings** box. It has a drop-down or a number for each setting in the radio's own menu, and a few more: volume, brightness, theme, knob direction, backlight and so on. **Pick a value and it is saved right away**, no Save button. If you make a mess, press **RESTORE DEFAULT SETTINGS**. (Your saved stations, WiFi and touch calibration are not touched.) Theme and dial style show up on the radio when you tap **DONE RESTART** to leave update mode.
 
 ---
 
 ## Part 10: Your saved stations in a spreadsheet (optional, but fun)
 The radio can keep 36 saved stations ("presets"). You can copy them to your Mac, change them, and send them back.
-1. On the radio: **MENU > WIFI UPDATE**. Open the update page in your browser (Part 9).
+1. On the radio: **MENU > WIFI > FIRMWARE UPDATE**. Open the update page in your browser (Part 9).
 2. On the page, click **Download presets.csv**. A file lands in your **Downloads** folder.
 3. Open it with **Numbers** or **TextEdit**. Each line is a station: a slot number (1 to 36), a frequency in **kHz** (so 98.1 MHz is `98100`), and a mode (`FM`, `AM`, `LSB` or `USB`). Leave the frequency empty to erase a slot.
 4. Save it as **CSV** (in Numbers: File > Export To > CSV).
 5. On the page, click **Choose File** under "Presets", pick your file, click **UPLOAD PRESETS**. It says how many lines it used.
-6. On the radio, tap **CANCEL & RESTART**, and your new stations are in **MEM**. Switch your Mac back to your normal WiFi.
+6. On the radio, tap **DONE RESTART**, and your new stations are in **MEM**. Switch your Mac back to your normal WiFi.
 
 ## Fun: change the look
-In **MENU** (page 1), the **THEME** row has five looks: AMBER, GREEN, BRASS, **FRI 13** (spooky black, bone white and red) and **SHIBA** (bright cream and orange, with a paw print on the start-up screen). Tap **+** or **-** to switch. The whole radio changes colour right away.
+In **MENU** (page 1), the **THEME** row has eight looks: AMBER, GREEN, HALLOWEEN, **FRI 13**, **SHIBA INU**, CHRISTMAS, NEON and ARCTIC. Tap **+** or **-** to switch. The whole radio changes colour right away.
 
 ## Sleep timer, simply
 In **MENU** you can set a **sleep timer** (15, 30, 60 or 90 minutes). When time is up the radio goes to sleep all by itself, like a bedtime radio. **Press the knob to wake it up.** (To really turn it off, still slide the POWER switch.)

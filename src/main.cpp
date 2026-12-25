@@ -12,7 +12,7 @@
     Encoder turn        : tune  (or volume when VOL is selected)
     Encoder short press : switch between TUNE and VOL
     Encoder long press  : mute / unmute
-    MENU > WIFI UPDATE  : update the firmware from any browser (Chrome, Edge, Firefox, Safari),
+    MENU > WIFI > FIRMWARE UPDATE : update the firmware from any browser (Chrome, Edge, Firefox, Safari),
                           over the radio's own WiFi or over your home WiFi (http://ats25x1.local)
     SCOPE (tap S-meter) : band sweep spectrum + waterfall, tap a signal to tune it
     MENU                : brightness, screen dimming, sleep timer, themes, AGC/attenuator, ...
@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "5.9"
+#define FW_VERSION "6.0"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -250,7 +250,7 @@ static bool     memPending = false;                     // a touch on a memory s
 static uint16_t memPx = 0, memPy = 0;
 
 // new in 1.6: runtime options
-static uint8_t  dialStyle = 0;                         // 0 retro dial, 1 analyzer ("blood" on the FRI 13 theme)
+static uint8_t  dialStyle = 0;                         // 0 retro dial, 1 graph of the band scan ("blood" on the FRI 13 theme), 3 signal trend
 static bool     blActiveHigh = (BL_ACTIVE_HIGH_DEFAULT != 0), knobFlip = (ENC_FLIP_DEFAULT != 0);
 static uint8_t  encDiv = ENC_STEPS_DEFAULT;
 static uint8_t  chgMode = 1;                           // 0 off, 1 pin HIGH = charging, 2 pin LOW = charging
@@ -259,7 +259,6 @@ static bool     vStepChg = false;                       // battery voltage jumpe
 static uint16_t chgMv = 0;
 static uint8_t  clkAuto = 2, tzIdx = 0, unitsF = 1;       // clkAuto: 0 OFF, 1 SYNC every few minutes, 2 ALWAYS connected
 static bool     namesDirty = false, autoLoc = true, locDone = false;
-static uint8_t  auEngine = 0;                             // 0 hardware-timed (DMA) sampling, 1 basic
 static uint8_t  alOn = 0, alH = 7, alM = 0, alP = 1, alD = 0, swGuide = 1, lowOff = 1;     // alarm (on, hour, minute, preset 1-36, days), shortwave guide, low-battery shutdown
 struct LogEnt { uint16_t f; uint8_t rssi; uint8_t used; char n[9]; uint8_t pad[3]; uint32_t t; uint32_t seq; };   // station log entry
 #define LOG_N 40
@@ -290,13 +289,11 @@ struct CityEnt { uint16_t f; char c[17]; };           // city of a station (buil
 static CityEnt cities[CITY_MAX];
 static uint8_t nameNext = 0;
 static uint8_t  rdsQ = 1;                               // RDS accuracy: 0 fast (accepts damaged data), 1 normal, 2 strict (error-free only)
-static uint8_t  syncIdx = 0, saverIdx = 0, auPinIdx = 3, auPinSel = 0, wxKind = 4;           // auPinIdx 3 = AUTO (searches GPIO32/34/39)
+static uint8_t  syncIdx = 0, saverIdx = 0, wxKind = 4;         
 static bool     saverActive = false, wifiUp = false, wifiSaved = false;
 static char     syShort[22] = "";
 static char     webPin[24] = "";                        // browser sign-in PIN (user "radio"), kept between restarts
 static bool     webOn = false, wifiNewCreds = false, syGood = false;                      // short reason shown on the clock line when a sync fails
-static const uint8_t AU_PINS[3] = {32, 34, 39};
-static bool     auNeedCal = true, auInit = false;
 static int8_t   wifiLvl = -1;                          // -1 hidden, 0 connecting/lost, 1..4 bars
 static char     wxLat[12] = "42.65", wxLon[12] = "-73.76";   // default: Albany NY (change on the update page)
 static bool     timeSynced = false, wxValid = false;
@@ -306,7 +303,7 @@ static bool     toastWarn = false;
 static char     syInfo[64] = "no sync yet";
 static int      wxErr = 0;
 static uint8_t  hwMuteMode = 0;                         // optional external mute pin (GPIO27): 0 off, 1 HIGH = mute, 2 LOW = mute
-static uint8_t  anScan = 3;                             // analyzer auto scan: 0 off, 1 once per band, 2 every 30 s, 3 every 60 s, 4 non-stop
+static uint8_t  anScan = 3;                             // graph auto scan: 0 off, 1 once per band, 2 every 30 s, 3 every 60 s, 4 non-stop
 static uint8_t  scSpeed = 1;                           // scope sweep: 0 fine, 1 normal, 2 fast
 
 #define D_FREQ   1
@@ -387,10 +384,7 @@ static void IRAM_ATTR encIsr() {
 }
 
 // ================================================================ BATTERY
-static bool auDmaRun = false;
-static void auDmaStop();
 static float readBatteryV() {
-  if (auDmaRun) auDmaStop();                                       // the analyzer engine owns the converter: stop it first (it restarts by itself)
   uint32_t a[24];
   for (int i = 0; i < 24; i++) { a[i] = analogReadMilliVolts(PIN_BAT); delayMicroseconds(300); }
   for (int i = 1; i < 24; i++) { uint32_t k = a[i]; int j = i - 1; while (j >= 0 && a[j] > k) { a[j + 1] = a[j]; j--; } a[j + 1] = k; }
@@ -409,7 +403,6 @@ static uint8_t batPercent(float v) {            // typical single-cell LiPo curv
   return 100;
 }
 static void pollCharge() {                         // charge sensing on the stock "battery charge" pin
-  if (auDmaRun) return;                            // the analyzer owns the converter right now; it is paused briefly every 20 s for this
   uint32_t sum = 0;
   for (int i = 0; i < 8; i++) sum += analogReadMilliVolts(PIN_CHG);
   chgMv = (uint16_t)(sum / 8);
@@ -425,7 +418,6 @@ static uint32_t batStepT = 0;
 static float batMsPerPct = 0;
 static uint8_t batStepN = 0;
 static void pollBattery() {
-  if (auDmaRun) return;
   float v = readBatteryV();
   { static float ref = 0; static uint8_t hold = 0;                           // AUTO charge detect: a quick 0.04 V rise = USB plugged in, a quick fall = unplugged
     if (ref < 0.1f) ref = v;
@@ -496,7 +488,6 @@ static void loadSettings() {
   autoLoc  = prefs.getUChar("aloc", 1) != 0;
   wifiPause = prefs.getUChar("wpz", 0);
   seekLvl = prefs.getUChar("seekl", 1); if (seekLvl > 2) seekLvl = 1;
-  auEngine = prefs.getUChar("aueng2", 1); if (auEngine > 1) auEngine = 1;   // timed engine gave no data on this radio: BASIC is the default
   fmSnd = prefs.getUChar("fmsnd", 0); if (fmSnd > 2) fmSnd = 0;
   alOn = prefs.getUChar("alon", 0) & 1; alH = prefs.getUChar("alh", 7); if (alH > 23) alH = 7;
   alM = prefs.getUChar("alm", 0); if (alM > 59) alM = 0;
@@ -507,7 +498,6 @@ static void loadSettings() {
   if (wifiPause > 2) wifiPause = 0;
   syncIdx  = prefs.getUChar("syncn", 0);                 // default: refresh every 5 minutes
   saverIdx = prefs.getUChar("saver", 0);
-  auPinIdx = prefs.getUChar("aupin2", 3);
   tzIdx    = prefs.getUChar("tz", 0);
   unitsF   = prefs.getUChar("unitf", 1);
   prefs.getString("lat", "42.65").toCharArray(wxLat, sizeof wxLat);
@@ -549,7 +539,6 @@ static void loadSettings() {
   if (clkAuto > 2) clkAuto = 2;
   if (syncIdx > 4) syncIdx = 0;
   if (saverIdx > 5) saverIdx = 0;
-  if (auPinIdx > 3) auPinIdx = 3;
   if (unitsF > 1) unitsF = 1;
   if (amBwIdx > 6) amBwIdx = 1;
   if (ssbBwIdx > 5) ssbBwIdx = 1;
@@ -580,12 +569,10 @@ static void saveSettings() {
   prefs.putUChar("aloc", autoLoc ? 1 : 0);
   prefs.putUChar("wpz", wifiPause);
   prefs.putUChar("seekl", seekLvl);
-  prefs.putUChar("aueng2", auEngine);
   prefs.putUChar("fmsnd", fmSnd);
   prefs.putUChar("alon", alOn); prefs.putUChar("alh", alH); prefs.putUChar("alm", alM); prefs.putUChar("alp", alP); prefs.putUChar("ald", alD);
   prefs.putUChar("swg", swGuide); prefs.putUChar("lbo", lowOff);
   prefs.putUChar("saver", saverIdx);
-  prefs.putUChar("aupin2", auPinIdx);
   prefs.putUChar("tz", tzIdx);
   prefs.putUChar("unitf", unitsF);
   prefs.putUChar("amBw", amBwIdx);
@@ -1347,7 +1334,7 @@ static void tickerService(uint32_t now) {
     }
     return;
   }
-  if (!tkForce && now - tkLast < 40) return;
+  if (!tkForce && (int32_t)(now - tkLast) < 40) return;
   tkLast = now;
   bool scrollA = tkAScroll || tkAw > (int)tickAW;
   bool scrollB = (tkBScroll || tkBw > TICKB_W) && !toastOn;
@@ -1695,7 +1682,7 @@ static void fxSaverTick() {                                         // whole-scr
   for (int i = 0; i < 16; i++) fxDrawOne(tft, fxS[i]);
 }
 
-// ---- background band scan for the analyzer-style dial (the audio is muted while it runs) ----
+// ---- background band scan for the graph dial (the audio is muted while it runs) ----
 static bool bgActive = false;
 static uint16_t bgIdx = 0, bgN = 1;
 static uint32_t bgMin = 0, bgStepHz = 1000, bgF0 = 0, bgNext = 6000;
@@ -1785,420 +1772,11 @@ static void drawAnalyzer() {
   drawWalker(dialSpr, pupX, H - 17, pupDir > 0, pupFrame, 1, pupPh);
   dialSpr.pushSprite(10, 128);
 }
-// ================================================================ AUDIO SPECTRUM ANALYZER (dial style "AUDIO")
-// An old-school LED analyzer driven by the SOUND itself, not by the radio frequency: the receiver's audio on GPIO32
-// (the stock firmware's "audio input" pin) is sampled about 14 times a second and split into 12 bands.
-// If nothing reaches that pin on your board the dial says so (with the raw reading) instead of drawing noise.
-#define AU_N     512
-#define AU_BANDS 12
-#define AU_SEGS  8
-static const float AU_FREQ[AU_BANDS] = {63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 8000};
-static const char *AU_LABEL[AU_BANDS] = {"", "100", "", "250", "", "630", "1K", "", "2.5K", "", "6.3K", "8K"};
-static int16_t auBuf[AU_N];
-static float auWin[AU_N], auCoef[AU_BANDS], auLev[16], auPeak[16];
-static float auMaxDb = 40.0f;
-static uint16_t auP2P = 0, auNoise = 0, auMean = 0;
-static adc_atten_t auAtten = ADC_ATTEN_DB_11;
-static uint32_t auSigAt = 0;
-static bool auNoMsg = false;
-static adc1_channel_t auChanOf(uint8_t i) { return i == 1 ? ADC1_CHANNEL_6 : (i == 2 ? ADC1_CHANNEL_3 : ADC1_CHANNEL_4); }
-static adc1_channel_t auChan() { return auChanOf(auPinSel); }
-static uint16_t auScore[3] = {0, 0, 0};
-static uint32_t auCalAt = 0;
+// ================================================================ SMALL HELPERS
 static uint16_t mix565(uint16_t a, uint16_t b, uint8_t t) {      // blend a towards b: t = 0 gives a, 255 gives b
   int ar = (a >> 11) & 31, ag = (a >> 5) & 63, ab = a & 31, br = (b >> 11) & 31, bg = (b >> 5) & 63, bb = b & 31;
   int r = ar + (br - ar) * t / 255, g = ag + (bg - ag) * t / 255, bl = ab + (bb - ab) * t / 255;
   return (uint16_t)((r << 11) | (g << 5) | bl);
-}
-static void auSetup() {
-  for (int i = 0; i < AU_N; i++) auWin[i] = 0.5f - 0.5f * cosf(2.0f * 3.14159265f * i / (AU_N - 1));      // Hann window
-  const float fs = 20000.0f;
-  for (int b = 0; b < AU_BANDS; b++) auCoef[b] = 2.0f * cosf(2.0f * 3.14159265f * (AU_FREQ[b] * AU_N / fs) / AU_N);
-  adc1_config_width(ADC_WIDTH_BIT_12);
-  adc1_config_channel_atten(auChan(), auAtten);                                                 // GPIO32 / 34 / 39
-  auInit = true;
-}
-// ---- hardware-timed engine: the ESP32 samples the audio on a hardware clock (I2S + DMA), a background task runs a 1024-point FFT
-//      on overlapping windows and publishes 16 band levels; the screen just reads the newest result.
-#define AU_FFT 1024
-#define AU_HOP 512
-#define AU_NB  16
-static const float AU_EDGE[AU_NB + 1] = {50, 80, 125, 200, 315, 500, 800, 1250, 2000, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000};
-static const char *AU_LABEL16[AU_NB] = {"50", "", "", "200", "", "500", "", "1.2K", "", "3K", "", "5K", "", "8K", "", "16K"};
-static bool auDmaFail = false;
-static volatile bool auTaskQuit = false, auTaskDone = true;
-static volatile uint32_t auSeq = 0;
-static volatile float auDb[AU_NB];
-static volatile uint16_t auDmaP2P = 0;
-static volatile float auDmaRms = 0, auFsEst = 40000.0f;
-static int16_t auWv[512];
-static float auRmsNow = 0;
-static float *auMem = nullptr;
-static uint32_t auDmaT0 = 0;
-static uint8_t auFmtTry = 0;                              // which I2S setting is being tried (the chip needs one particular one)
-static bool auFmtOk = false;                              // true once a setting has delivered real audio
-static const uint8_t AU_FMT_COMM[5] = {3, 2, 3, 2, 1};
-static const uint8_t AU_FMT_CH[5]   = {0, 0, 1, 1, 0};
-static uint8_t auNb = AU_BANDS;
-static void auFft(float *re, float *im, const float *cs, const float *sn) {
-  const int N = AU_FFT;
-  for (int i = 1, j = 0; i < N; i++) {
-    int bit = N >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) { float t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
-  }
-  for (int len = 2; len <= N; len <<= 1) {
-    int half = len >> 1, step = N / len;
-    for (int i = 0; i < N; i += len) {
-      for (int k = 0; k < half; k++) {
-        float wr = cs[k * step], wi = -sn[k * step];
-        int a = i + k, b = a + half;
-        float tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
-        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
-      }
-    }
-  }
-}
-static void auTask(void *) {
-  float *smp = auMem, *re = auMem + 1024, *im = auMem + 2048, *win = auMem + 3072, *cs = auMem + 4096, *sn = auMem + 4608;
-  static int16_t blk[AU_HOP];
-  uint32_t t0 = 0, total = 0;
-  while (!auTaskQuit) {
-    size_t got = 0;
-    esp_err_t e = i2s_read(I2S_NUM_0, blk, sizeof blk, &got, 30 / portTICK_PERIOD_MS);
-    if (e != ESP_OK || got < sizeof blk) { vTaskDelay(1); continue; }
-    uint32_t nowUs = micros();
-    if (!t0) t0 = nowUs;
-    else {
-      total += AU_HOP;
-      uint32_t el = nowUs - t0;
-      if (el > 400000UL) auFsEst = (float)total * 1000000.0f / (float)el;          // measured sample rate, used for the band edges
-    }
-    memmove(smp, smp + AU_HOP, AU_HOP * sizeof(float));
-    int mn = 4095, mx = 0;
-    for (int i = 0; i < AU_HOP; i++) {
-      int v = blk[i] & 0x0FFF;
-      smp[AU_HOP + i] = (float)v;
-      if (v < mn) mn = v;
-      if (v > mx) mx = v;
-    }
-    auDmaP2P = (uint16_t)(mx - mn);
-    float mean = 0;
-    for (int i = 0; i < AU_FFT; i++) mean += smp[i];
-    mean /= AU_FFT;
-    float r2 = 0;
-    for (int i = 0; i < AU_FFT; i++) { re[i] = (smp[i] - mean) * win[i]; im[i] = 0; }
-    for (int i = 0; i < AU_HOP; i++) { float x = smp[AU_HOP + i] - mean; r2 += x * x; auWv[i] = (int16_t)x; }
-    auDmaRms = sqrtf(r2 / AU_HOP);
-    auFft(re, im, cs, sn);
-    float bw = auFsEst / AU_FFT;
-    for (int b = 0; b < AU_NB; b++) {
-      int lo = (int)ceilf(AU_EDGE[b] / bw), hi = (int)floorf(AU_EDGE[b + 1] / bw);
-      if (lo < 1) lo = 1;
-      if (lo > 511) lo = 511;
-      if (hi < lo) hi = lo;
-      if (hi > 511) hi = 511;
-      float s = 0;
-      for (int k = lo; k <= hi; k++) s += re[k] * re[k] + im[k] * im[k];
-      s /= (float)(hi - lo + 1);                                                // average power per bin: white noise stays flat
-      auDb[b] = 10.0f * log10f(s + 1.0f) + 1.8f * b;                            // gentle treble lift (music falls off about 3 dB per octave)
-    }
-    auSeq = auSeq + 1;
-  }
-  auTaskDone = true;
-  vTaskDelete(NULL);
-}
-static void auDmaStop() {
-  if (!auDmaRun) return;
-  auTaskQuit = true;
-  for (int i = 0; i < 40 && !auTaskDone; i++) delay(5);
-  i2s_adc_disable(I2S_NUM_0);
-  i2s_driver_uninstall(I2S_NUM_0);
-  auDmaRun = false;
-  if (auTaskDone && auMem) { free(auMem); auMem = nullptr; }
-}
-static bool auDmaStart() {
-  if (auDmaRun) return true;
-  if (!auInit) auSetup();
-  if (!auMem) auMem = (float *)malloc(5120 * sizeof(float));
-  if (!auMem) return false;
-  float *win = auMem + 3072, *cs = auMem + 4096, *sn = auMem + 4608;
-  memset(auMem, 0, 1024 * sizeof(float));
-  for (int i = 0; i < AU_FFT; i++) win[i] = 0.5f - 0.5f * cosf(2.0f * 3.14159265f * i / (AU_FFT - 1));
-  for (int k = 0; k < AU_FFT / 2; k++) { cs[k] = cosf(2.0f * 3.14159265f * k / AU_FFT); sn[k] = sinf(2.0f * 3.14159265f * k / AU_FFT); }
-  adc1_config_width(ADC_WIDTH_BIT_12);
-  adc1_config_channel_atten(auChan(), auAtten);
-  i2s_config_t cfg;
-  memset(&cfg, 0, sizeof cfg);
-  cfg.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX | I2S_MODE_ADC_BUILT_IN);
-  cfg.sample_rate = 40000;
-  cfg.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
-  cfg.channel_format = AU_FMT_CH[auFmtTry] ? I2S_CHANNEL_FMT_ONLY_RIGHT : I2S_CHANNEL_FMT_ONLY_LEFT;
-  cfg.communication_format = (i2s_comm_format_t)AU_FMT_COMM[auFmtTry];
-  cfg.intr_alloc_flags = ESP_INTR_FLAG_LEVEL1;
-  cfg.dma_buf_count = 4;
-  cfg.dma_buf_len = 256;
-  cfg.use_apll = false;
-  if (i2s_driver_install(I2S_NUM_0, &cfg, 0, NULL) != ESP_OK) { free(auMem); auMem = nullptr; return false; }
-  if (i2s_set_adc_mode(ADC_UNIT_1, auChan()) != ESP_OK) { i2s_driver_uninstall(I2S_NUM_0); free(auMem); auMem = nullptr; return false; }
-  i2s_adc_enable(I2S_NUM_0);
-  auTaskQuit = false; auTaskDone = false; auSeq = 0; auFsEst = 40000.0f; auDmaT0 = millis();
-  if (xTaskCreatePinnedToCore(auTask, "audio", 5120, nullptr, 1, nullptr, 0) != pdPASS) {
-    auTaskDone = true;
-    i2s_adc_disable(I2S_NUM_0); i2s_driver_uninstall(I2S_NUM_0); free(auMem); auMem = nullptr;
-    return false;
-  }
-  auDmaRun = true;
-  return true;
-}
-static void waveDraw() {                                  // VU meter on top, the live waveform below
-  const int W = 300;
-  dialSpr.fillSprite(C_BG);
-  uint16_t cLow = (theme == 3) ? C_BRASS : C_GREEN, cMid = (theme == 3) ? C_RED : C_AMBER, cHi = (theme == 3) ? C_AMBER : C_RED;
-  static float vu = 0, vuPk = 0;
-  float rdb = 20.0f * log10f(auRmsNow + 1.0f);
-  float lv = (rdb - 8.0f) / 40.0f;
-  if (lv < 0) lv = 0;
-  if (lv > 1) lv = 1;
-  vu = (lv > vu) ? vu + (lv - vu) * 0.6f : fmaxf(lv, vu - 0.05f);
-  vuPk = fmaxf(vu, vuPk - 0.01f);
-  int pkSeg = (int)(vuPk * 30);
-  for (int i = 0; i < 30; i++) {
-    float f = (i + 0.5f) / 30.0f;
-    uint16_t c = f < 0.66f ? cLow : (f < 0.85f ? cMid : cHi);
-    bool lit = (f <= vu + 0.01f) || i == pkSeg;
-    dialSpr.fillRect(i * 10, 2, 8, 7, lit ? c : mix565(c, C_BG, 205));
-  }
-  dialSpr.drawFastHLine(0, 26, W, mix565(C_BG, C_DIM, 110));
-  int t0 = 0;
-  for (int i = 1; i < 200; i++) if (auWv[i - 1] < 0 && auWv[i] >= 0) { t0 = i; break; }     // steady picture: start at a rising zero crossing
-  int pk = 14;
-  for (int i = 0; i < 512; i++) { int a = auWv[i] < 0 ? -auWv[i] : auWv[i]; if (a > pk) pk = a; }
-  static float wvPk = 60;                                  // smooth automatic gain: follows the loudness without jumping
-  wvPk = (pk > wvPk) ? wvPk + (pk - wvPk) * 0.5f : wvPk + (pk - wvPk) * 0.08f;
-  float gain = 14.0f / wvPk;
-  int py = 26;
-  for (int x = 0; x < W; x++) {
-    int y = 26 - (int)lroundf(auWv[t0 + x] * gain);
-    if (y < 11) y = 11;
-    if (y > 40) y = 40;
-    if (x) dialSpr.drawLine(x - 1, py, x, y, C_AMBER);
-    py = y;
-  }
-  if (auNoMsg) {
-    dialSpr.setTextDatum(MC_DATUM);
-    dialSpr.setTextColor(C_WHITE, C_BG);
-    dialSpr.drawString("NO AUDIO REACHING THE ANALYZER", W / 2, 20, 1);
-  }
-  dialSpr.pushSprite(10, 128);
-}
-static void audioDraw() {
-  if (dialStyle == 3) { waveDraw(); return; }
-  const int W = 300, H = 42;
-  dialSpr.fillSprite(C_BG);
-  uint16_t cLow = (theme == 3) ? C_BRASS : C_GREEN, cMid = (theme == 3) ? C_RED : C_AMBER, cHi = (theme == 3) ? C_AMBER : C_RED;
-  dialSpr.setTextDatum(TC_DATUM);
-  dialSpr.setTextColor(C_DIM, C_BG);
-  int pitch = 288 / auNb, bw = pitch - (auNb > 12 ? 4 : 4);
-  for (int b = 0; b < auNb; b++) {
-    int x = 6 + b * pitch;
-    int seg = (int)(auLev[b] * AU_SEGS + 0.5f);
-    int pk = (int)(auPeak[b] * AU_SEGS + 0.5f);
-    for (int g = 0; g < AU_SEGS; g++) {
-      uint16_t c = (g < 6) ? cLow : (g == 6 ? cMid : cHi);                                                // green ... yellow ... red
-      bool lit = (g < seg) || (g == pk - 1 && pk > seg);                                                 // lit segments + the peak-hold segment
-      dialSpr.fillRect(x, 29 - g * 4, bw, 3, lit ? ((g == pk - 1 && pk > seg) ? C_CREAM : c) : mix565(c, C_BG, 205));
-    }
-    const char *lb = (auNb == AU_NB) ? AU_LABEL16[b] : AU_LABEL[b];
-    if (lb[0]) dialSpr.drawString(lb, x + bw / 2, 34, 1);
-  }
-  if (auNoMsg) {
-    char m[48];
-    if (auPinIdx == 3) snprintf(m, sizeof m, "NO AUDIO FOUND  32:%u 34:%u 39:%u", (unsigned)auScore[0], (unsigned)auScore[1], (unsigned)auScore[2]);
-    else snprintf(m, sizeof m, "NO AUDIO GPIO%u avg %u noise %u now %u", (unsigned)AU_PINS[auPinSel], (unsigned)auMean, (unsigned)auNoise, (unsigned)auP2P);
-    dialSpr.setTextDatum(MC_DATUM);
-    dialSpr.setTextColor(C_WHITE, C_BG);
-    dialSpr.drawString(m, W / 2, 14, 1);
-  }
-  { char dg[32]; if (auDmaRun) snprintf(dg, sizeof dg, "G%u DMA %.1fk f%u %u", (unsigned)AU_PINS[auPinSel], auFsEst / 1000.0f, (unsigned)auFmtTry, (unsigned)auP2P); else snprintf(dg, sizeof dg, "G%u %s %u/%u", (unsigned)AU_PINS[auPinSel], auDmaFail ? "BASIC*" : "BASIC", (unsigned)auP2P, (unsigned)auNoise);   // live reading for troubleshooting
-    dialSpr.setTextDatum(TL_DATUM); dialSpr.setTextColor(C_DIM, C_BG); dialSpr.drawString(dg, 1, 0, 1); }
-  fxDrawDial(dialSpr);
-  drawWalker(dialSpr, pupX, H - 17, pupDir > 0, pupFrame, 1, pupPh);
-  dialSpr.pushSprite(10, 128);
-}
-static float auNoiseDb[AU_BANDS];
-static void auCapture(float *db, float &mean, uint16_t &p2p) {   // 512 samples at 20 kHz (each is the average of two readings = a little anti-aliasing), then 12 Goertzel bands
-  uint32_t next = micros();
-  int32_t sum = 0;
-  int mn = 4095, mx = 0;
-  for (int i = 0; i < AU_N; i++) {
-    while ((int32_t)(micros() - next) < 0) { }
-    int a = adc1_get_raw(auChan());
-    while ((int32_t)(micros() - (next + 14)) < 0) { }
-    int b = adc1_get_raw(auChan());
-    while ((int32_t)(micros() - (next + 28)) < 0) { }
-    int c3 = adc1_get_raw(auChan());
-    int v = (a > b) ? ((b > c3) ? b : (a > c3 ? c3 : a)) : ((a > c3) ? a : (b > c3 ? c3 : b));    // median: a single noise spike cannot get through
-    auBuf[i] = (int16_t)v;
-    sum += v;
-    if (v < mn) mn = v;
-    if (v > mx) mx = v;
-    next += 50;
-  }
-  mean = (float)sum / AU_N;
-  p2p = (uint16_t)(mx - mn);
-  for (int b = 0; b < AU_BANDS; b++) {
-    float s1 = 0, s2 = 0, c = auCoef[b];
-    for (int i = 0; i < AU_N; i++) {
-      float x = ((float)auBuf[i] - mean) * auWin[i];
-      float s0 = x + c * s1 - s2;
-      s2 = s1; s1 = s0;
-    }
-    float pw = s1 * s1 + s2 * s2 - c * s1 * s2;
-    if (pw < 1.0f) pw = 1.0f;
-    db[b] = 10.0f * log10f(pw);
-  }
-}
-static uint16_t auSampleP2P(int n) {              // peak-to-peak of the raw reading over n samples
-  uint32_t next = micros();
-  int mn = 4095, mx = 0;
-  for (int i = 0; i < n; i++) {
-    while ((int32_t)(micros() - next) < 0) { }
-    int v = adc1_get_raw(auChan());
-    if (v < mn) mn = v;
-    if (v > mx) mx = v;
-    next += 50;
-  }
-  return (uint16_t)(mx - mn);
-}
-static void auFindPin() {                         // AUTO: which candidate pin changes when the receiver is muted / unmuted?
-  uint16_t on[3], off[3];
-  for (uint8_t i = 0; i < 3; i++) {
-    auPinSel = i;
-    adc1_config_channel_atten(auChan(), ADC_ATTEN_DB_11);
-    uint16_t a = auSampleP2P(400), b = auSampleP2P(400), c = auSampleP2P(400);
-    on[i] = a > b ? (a > c ? a : c) : (b > c ? b : c);
-  }
-  rx.setAudioMute(true);
-  delay(40);
-  for (uint8_t i = 0; i < 3; i++) {
-    auPinSel = i;
-    uint16_t a = auSampleP2P(400), b = auSampleP2P(400);
-    off[i] = a > b ? a : b;
-  }
-  rx.setAudioMute(false);
-  uint8_t best = 0;
-  for (uint8_t i = 0; i < 3; i++) {
-    auScore[i] = (on[i] > off[i]) ? (uint16_t)(on[i] - off[i]) : 0;
-    if (auScore[i] > auScore[best]) best = i;
-  }
-  auPinSel = (auScore[best] >= 6) ? best : 0;
-  auInit = false;
-  delay(40);
-}
-static bool auFloorInit = false;
-static void auCalibrate() {                        // choose the pin and the ADC range; the noise floor is learned while it plays
-  if (!auInit) auSetup();
-  auNeedCal = false;
-  auSigAt = millis();
-  auCalAt = millis();
-  auMaxDb = 0;
-  auFloorInit = false;
-  auNoise = 65535;
-  if (muted || vol == 0) return;
-  if (auPinIdx == 3) auFindPin(); else auPinSel = auPinIdx;
-  if (!auInit) auSetup();
-  auAtten = ADC_ATTEN_DB_11;                       // pick the ADC range from the pin's DC level so small signals still register
-  adc1_config_channel_atten(auChan(), auAtten);
-  uint32_t acc = 0;
-  for (int i = 0; i < 64; i++) acc += adc1_get_raw(auChan());
-  uint32_t mean = acc / 64;
-  if (mean < 700) auAtten = ADC_ATTEN_DB_0; else if (mean < 1000) auAtten = ADC_ATTEN_DB_2_5; else if (mean < 1500) auAtten = ADC_ATTEN_DB_6;
-  adc1_config_channel_atten(auChan(), auAtten);
-}
-static void audioFrameDma() {
-  if (auNeedCal) { auDmaStop(); if (!auInit) auSetup(); auCalibrate(); }
-  if (!auDmaRun && !auDmaStart()) { auDmaFail = true; return; }
-  auNb = AU_NB;
-  if (auSeq == 0) {                                                       // still waiting for the first block
-    if (millis() - auDmaT0 > 1500) { auDmaStop(); auDmaFail = true; }
-    return;
-  }
-  float db[AU_NB];
-  for (int b = 0; b < AU_NB; b++) db[b] = auDb[b];
-  auP2P = auDmaP2P; auRmsNow = auDmaRms;
-  {                                                                       // a real audio line always moves a few counts; a flat line means this I2S setting does not deliver the data
-    static uint32_t deadSince = 0;
-    if (auP2P > 6) { auFmtOk = true; deadSince = 0; }
-    else if (!auFmtOk && !muted && vol > 0 && auP2P <= 2) {
-      if (!deadSince) deadSince = millis();
-      else if (millis() - deadSince > 1000) {
-        deadSince = 0;
-        auDmaStop();
-        if (++auFmtTry >= 5) { auFmtTry = 0; auDmaFail = true; }            // nothing worked: use the basic engine
-        return;
-      }
-    } else deadSince = 0;
-  }
-  if (auP2P < auNoise) auNoise = auP2P;
-  bool quiet = auP2P < 10;
-  if (!quiet) auSigAt = millis();
-  auNoMsg = !muted && vol > 0 && (millis() - auSigAt > 3000);
-  if (auNoMsg && auPinIdx == 3 && millis() - auCalAt > 12000) auNeedCal = true;
-  float top = 0.0f;
-  for (int b = 0; b < AU_NB; b++) if (db[b] > top) top = db[b];
-  auMaxDb = fmaxf(fminf(top, auMaxDb + 4.0f), auMaxDb - 0.3f);            // automatic gain: quick to rise, slow to fall
-  float hiRef = fmaxf(auMaxDb + 2.0f, 56.0f), loRef = fmaxf(hiRef - 40.0f, 40.0f);
-  for (int b = 0; b < AU_NB; b++) {
-    float lv = quiet ? 0.0f : (db[b] - loRef) / (hiRef - loRef);
-    if (lv < 0) lv = 0;
-    if (lv > 1) lv = 1;
-    auLev[b] = (lv > auLev[b]) ? auLev[b] + (lv - auLev[b]) * 0.6f : fmaxf(lv, auLev[b] - 0.10f);
-    auPeak[b] = fmaxf(auLev[b], auPeak[b] - 0.015f);
-  }
-  audioDraw();
-}
-static void audioFrame() {                         // follows the SOUND: each band is measured against the quietest level it has shown
-  if (auEngine == 0 && !auDmaFail) { audioFrameDma(); return; }
-  auNb = AU_BANDS;
-  if (!auInit) auSetup();
-  if (auNeedCal) auCalibrate();
-  float db[AU_BANDS], mean;
-  auCapture(db, mean, auP2P);
-  auMean = (uint16_t)mean;
-  { float r2 = 0; for (int i = 0; i < 512; i++) { float x = (float)auBuf[i] - mean; r2 += x * x; auWv[i] = (int16_t)x; } auRmsNow = sqrtf(r2 / 512.0f); }
-  {                                                // median of the last three frames per band: one-frame bursts (SPI, WiFi, clicks) disappear
-    static float hist[3][AU_BANDS];
-    static uint8_t hn = 0, hi = 0;
-    for (int b = 0; b < AU_BANDS; b++) hist[hi][b] = db[b];
-    if (hn < 3) { hn++; for (int k = 0; k < 3; k++) for (int b = 0; b < AU_BANDS; b++) if (k >= hn - 1 && k != hi) hist[k][b] = db[b]; }
-    hi = (hi + 1) % 3;
-    for (int b = 0; b < AU_BANDS; b++) {
-      float x = hist[0][b], y = hist[1][b], z = hist[2][b];
-      db[b] = (x > y) ? ((y > z) ? y : (x > z ? z : x)) : ((x > z) ? x : (y > z ? z : y));
-      db[b] += (b > 3 ? (b - 3) * 1.2f : 0.0f);    // music falls off towards the treble: lift the highs a little
-    }
-  }
-  if (!auFloorInit) { for (int b = 0; b < AU_BANDS; b++) auNoiseDb[b] = db[b] - 15.0f; auFloorInit = true; }
-  else for (int b = 0; b < AU_BANDS; b++) { if (db[b] < auNoiseDb[b]) auNoiseDb[b] = db[b]; else auNoiseDb[b] += 0.02f; }
-  if (auP2P < auNoise) auNoise = auP2P;            // lowest swing seen (shown on the dial for troubleshooting)
-  bool quiet = auP2P < 12;                         // practically a flat line
-  if (!quiet) auSigAt = millis();
-  auNoMsg = !muted && vol > 0 && (millis() - auSigAt > 3000);
-  if (auNoMsg && auPinIdx == 3 && millis() - auCalAt > 12000) auNeedCal = true;       // keep searching while there is nothing
-  float top = 0.0f;                                                    // loudest band in absolute dB (steady music keeps its spectrum shape)
-  for (int b = 0; b < AU_BANDS; b++) if (db[b] > top) top = db[b];
-  auMaxDb = fmaxf(fminf(top, auMaxDb + 4.0f), auMaxDb - 0.3f);          // automatic gain: quick to rise, slow to fall
-  float hiRef = fmaxf(auMaxDb + 2.0f, 48.0f), loRef = fmaxf(hiRef - 36.0f, 32.0f);
-  for (int b = 0; b < AU_BANDS; b++) {
-    float lv = quiet ? 0.0f : (db[b] - loRef) / (hiRef - loRef);
-    if (lv < 0) lv = 0;
-    if (lv > 1) lv = 1;
-    auLev[b] = (lv > auLev[b]) ? auLev[b] + (lv - auLev[b]) * 0.7f : fmaxf(lv, auLev[b] - 0.10f);
-    auPeak[b] = fmaxf(auLev[b], auPeak[b] - 0.02f);
-  }
-  audioDraw();
 }
 static uint8_t trR[300], trS[300];
 static uint16_t trN = 0;
@@ -2505,8 +2083,8 @@ static const char *MENU_LABELS[MROWS] = {
   "FILTER BW", "AGC / ATT", "BATTERY CAL", "CHARGE SENSE", "CHARGE LIVE",
   "KNOB DIR", "KNOB STEPS", "BL POLARITY", "BFO LSB DIR", "BFO USB DIR",
   "CLOCK SYNC", "SYNC NOW", "TEMP UNITS", "TIME ZONE", "TOUCH CAL",
-  "SCOPE SPEED", "AUTO SCAN", "HW MUTE PIN", "SYNC EVERY", "SCREENSAVER",
-  "AUDIO PIN", "WIFI SETUP", "WIFI FORGET", "WEB PASSWORD", "WEB ADDRESS", "RDS ACCURACY", "WIFI PAUSE", "AUTO LOCATION", "SEEK LEVEL", "FM SOUND", "AUDIO ENGINE", "WIFI", "FIRMWARE UPDATE", "SYSTEM INFO",
+  "SCOPE SPEED", "GRAPH SCAN", "HW MUTE PIN", "SYNC EVERY", "SCREENSAVER",
+  "", "WIFI SETUP", "WIFI FORGET", "WEB PASSWORD", "WEB ADDRESS", "RDS ACCURACY", "WIFI PAUSE", "AUTO LOCATION", "SEEK LEVEL", "FM SOUND", "", "", "FIRMWARE UPDATE", "SYSTEM INFO",
   "ALARM", "ALARM HOUR", "ALARM MIN", "ALARM PRESET", "ALARM DAYS", "STATION LOG", "SEEK SCAN", "SW GUIDE", "LOW BATT OFF"};
 static const uint8_t ENC_DIVS[3] = {2, 4, 8};
 static const char *CHG_NAMES[4] = {"OFF", "HIGH", "LOW", "AUTO"};
@@ -2586,7 +2164,6 @@ static void drawMenuRow(uint8_t id) {
     case 23: snprintf(v, sizeof v, "%s", SYNC_NAMES[syncIdx]); break;
     case 24: snprintf(v, sizeof v, "%s", SAVER_NAMES[saverIdx]); break;
     case 31: snprintf(v, sizeof v, "%s", wifiPause == 0 ? "NEVER" : (wifiPause == 1 ? "AM/SW/SSB" : "BATTERY")); break;
-    case 35: snprintf(v, sizeof v, "%s", auEngine ? "BASIC" : "TIMED"); break;
     case 40: snprintf(v, sizeof v, "%u %s", (unsigned)((alH % 12) ? (alH % 12) : 12), alH >= 12 ? "PM" : "AM"); break;
     case 41: snprintf(v, sizeof v, "%02u", (unsigned)alM); break;
     case 42: snprintf(v, sizeof v, "M%02u", (unsigned)alP); break;
@@ -2594,7 +2171,6 @@ static void drawMenuRow(uint8_t id) {
     case 33: snprintf(v, sizeof v, "%s", SEEK_NAMES[seekLvl]); break;
     case 34: snprintf(v, sizeof v, "%s", fmSnd == 2 ? "AUTO MONO" : (fmSnd ? "MONO" : "AUTO ST")); break;
     case 30: snprintf(v, sizeof v, "%s", rdsQ == 0 ? "FAST" : (rdsQ == 1 ? "NORMAL" : "STRICT")); break;
-    case 25: if (auPinIdx == 3) snprintf(v, sizeof v, "AUTO"); else snprintf(v, sizeof v, "GPIO%u", (unsigned)AU_PINS[auPinIdx]); break;
     default: snprintf(v, sizeof v, "%s", TZ_NAMES[tzIdx]); break;        // 18
   }
   drawKey(186, y, 34, 22, "-", nullptr, false);
@@ -2758,7 +2334,7 @@ static void touchMenu(uint16_t x, uint16_t y) {
         markSave();
         drawMenu();
         return;
-      case 4: if (!dir) return; { static const uint8_t DS[3] = {0, 1, 3}; int k = (dialStyle == 3) ? 2 : (dialStyle == 1 ? 1 : 0); k = (k + 3 + dir) % 3; dialStyle = DS[k]; } auNeedCal = true; dirty |= D_DIAL; break;
+      case 4: if (!dir) return; { static const uint8_t DS[3] = {0, 1, 3}; int k = (dialStyle == 3) ? 2 : (dialStyle == 1 ? 1 : 0); k = (k + 3 + dir) % 3; dialStyle = DS[k]; } dirty |= D_DIAL; break;
       case 20: if (!dir) return; { int v = (int)scSpeed + dir; if (v < 0) v = 0; if (v > 2) v = 2; scSpeed = (uint8_t)v; } break;
       case 21: if (!dir) return; { int v = (int)anScan + dir; if (v < 0) v = 0; if (v > 4) v = 4; anScan = (uint8_t)v; bgNext = millis() + 2000; } break;
       case 22: if (!dir) return; { int v = (int)hwMuteMode + dir; if (v < 0) v = 0; if (v > 2) v = 2; hwMuteMode = (uint8_t)v; hwMute(false); } break;
@@ -2792,12 +2368,10 @@ static void touchMenu(uint16_t x, uint16_t y) {
       case 24: if (!dir) return; { int v = (int)saverIdx + dir; if (v < 0) v = 0; if (v > 5) v = 5; saverIdx = (uint8_t)v; } break;
       case 31: if (!dir) return; { int v = (int)wifiPause + dir; if (v < 0) v = 0; if (v > 2) v = 2; wifiPause = (uint8_t)v; } break;
       case 32: if (!wide) return; autoLoc = !autoLoc; if (autoLoc) { locDone = false; syncNextAt = millis() + 1500; } break;
-      case 35: if (!dir) return; auEngine = (uint8_t)(dir > 0 ? 1 : 0); auDmaStop(); auDmaFail = false; auNeedCal = true; break;
       case 33: if (!dir) return; { int v = (int)seekLvl + dir; if (v < 0) v = 0; if (v > 2) v = 2; seekLvl = (uint8_t)v; } break;
       case 34: if (!dir) return; { int v = (int)fmSnd + dir; if (v < 0) v = 0; if (v > 2) v = 2; fmSnd = (uint8_t)v; applyFmSound(); } break;
       case 28: if (!wide) return; startKbPass(); return;
       case 30: if (!dir) return; { int v = (int)rdsQ + dir; if (v < 0) v = 0; if (v > 2) v = 2; rdsQ = (uint8_t)v; if (mode == M_FM) { rx.setRdsConfig(1, (uint8_t)(2 - rdsQ), (uint8_t)(2 - rdsQ), (uint8_t)(2 - rdsQ), (uint8_t)(2 - rdsQ)); resetRds(); } } break;
-      case 25: if (!dir) return; { int v = (int)auPinIdx + dir; if (v < 0) v = 0; if (v > 3) v = 3; auPinIdx = (uint8_t)v; auInit = false; auNeedCal = true; } break;
       case 16: if (!wide) return; saveSettings(); enterMain(); clockSyncStart(true); return;
       case 17: if (!wide) return; unitsF = unitsF ? 0 : 1; dirty |= D_CLOCK; break;
       case 18: if (!dir) return; {
@@ -2972,8 +2546,8 @@ button{background:#ffb000;border:0;padding:12px 28px;font-size:18px;font-weight:
 <script>
 var F=[['vol','Volume (0-30)','n',0,30],['bright','Screen brightness (1-10)','n',1,10],
 ['dim','Dim the screen after',['Off','15 sec','30 sec','1 min','2 min','5 min']],
-['theme','Theme',['Amber','Green','Halloween','FRI 13','Shiba Inu','Christmas','Neon','Arctic']],['dial','Dial style',['Retro','Analyzer (blood on FRI 13)','Signal trend']],
-['scsp','Scope sweep speed',['Fine','Normal','Fast']],['ascan','Analyzer auto scan',['Off','Once per band','Every 30 s','Every 60 s','Live (non-stop)']],
+['theme','Theme',['Amber','Green','Halloween','FRI 13','Shiba Inu','Christmas','Neon','Arctic']],['dial','Dial style',['Retro','Graph (blood on FRI 13)','Signal trend']],
+['scsp','Scope sweep speed',['Fine','Normal','Fast']],['ascan','Graph auto scan',['Off','Once per band','Every 30 s','Every 60 s','Live (non-stop)']],
 ['hwm','Hardware mute pin (try if sweeps chirp)',['Off','High = mute','Low = mute']],
 ['att','AGC / attenuator',['Auto','ATT 6','ATT 12','ATT 18','ATT 24','ATT 30','ATT 36']],
 ['amBw','AM filter bandwidth',['6.0k','4.0k','3.0k','2.0k','1.0k','1.8k','2.5k']],['ssbBw','SSB filter bandwidth',['1.2k','2.2k','3.0k','4.0k','0.5k','1.0k']],
@@ -3096,7 +2670,7 @@ static void onUpdateUpload() {
 }
 static void onUpdateDone() {
   if (needAuth()) return;
-  if (screen != SCR_UPDATE) { webSrv.send(403, "text/plain", "To update the firmware, tap MENU > WIFI UPDATE on the radio first, then upload again."); return; }
+  if (screen != SCR_UPDATE) { webSrv.send(403, "text/plain", "To update the firmware, tap MENU > WIFI > FIRMWARE UPDATE on the radio first, then upload again."); return; }
   webSrv.sendHeader("Connection", "close");
   if (updFailed || Update.hasError()) webSrv.send(500, "text/plain", "UPDATE FAILED. The radio keeps its old firmware. Check you chose firmware.bin and try again.");
   else webSrv.send(200, "text/plain", "UPDATE OK. The radio is restarting. You can close this page.");
@@ -3309,12 +2883,12 @@ static void onSettingsGet() {
   char wxs[32] = "none";
   if (wxValid) snprintf(wxs, sizeof wxs, "%d F / %d C", (int)lroundf(wxTempC * 9.0f / 5.0f + 32.0f), (int)lroundf(wxTempC));
   const char *tsrc = timeSynced ? "internet or this device" : "no clock yet";
-  char j[1600];
+  char j[2200];
   snprintf(j, sizeof j,
     "{\"vol\":%u,\"bright\":%u,\"dim\":%u,\"theme\":%u,\"dial\":%u,\"att\":%u,\"amBw\":%u,\"ssbBw\":%u,\"batK\":%d,"
-    "\"chg\":%u,\"kflip\":%u,\"encd\":%u,\"blhi\":%u,\"bfoL\":%u,\"bfoU\":%u,\"clka\":%u,\"unitf\":%u,\"tz\":%u,\"scsp\":%u,\"ascan\":%u,\"hwm\":%u,\"syncm\":%u,\"saver\":%u,\"aloc\":%u,\"wpz\":%u,\"rdsq\":%u,\"aueng\":%u,\"seekl\":%u,\"fmsnd\":%u,\"alon\":%u,\"alh\":%u,\"alm\":%u,\"alp\":%u,\"ald\":%u,\"swg\":%u,\"lbo\":%u,\"time\":\"%s\",\"tsrc\":\"%s\",\"sync\":\"%s\",\"wx\":\"%s\"}",
+    "\"chg\":%u,\"kflip\":%u,\"encd\":%u,\"blhi\":%u,\"bfoL\":%u,\"bfoU\":%u,\"clka\":%u,\"unitf\":%u,\"tz\":%u,\"scsp\":%u,\"ascan\":%u,\"hwm\":%u,\"syncm\":%u,\"saver\":%u,\"aloc\":%u,\"wpz\":%u,\"rdsq\":%u,\"seekl\":%u,\"fmsnd\":%u,\"alon\":%u,\"alh\":%u,\"alm\":%u,\"alp\":%u,\"ald\":%u,\"swg\":%u,\"lbo\":%u,\"time\":\"%s\",\"tsrc\":\"%s\",\"sync\":\"%s\",\"wx\":\"%s\"}",
     vol, bright, dimIdx, theme, (dialStyle == 3 ? 2 : dialStyle), attIdx, amBwIdx, ssbBwIdx, (int)lroundf(batScale * 100.0f),
-    chgMode, knobFlip ? 1 : 0, encDiv, blActiveHigh ? 1 : 0, bfoFlipL ? 1 : 0, bfoFlipU ? 1 : 0, clkAuto, unitsF, tzIdx, scSpeed, anScan, hwMuteMode, syncIdx, saverIdx, autoLoc ? 1 : 0, wifiPause, rdsQ, auEngine, seekLvl, fmSnd, alOn, alH, alM, alP, alD, swGuide, lowOff, tb, tsrc, syInfo, wxs);
+    chgMode, knobFlip ? 1 : 0, encDiv, blActiveHigh ? 1 : 0, bfoFlipL ? 1 : 0, bfoFlipU ? 1 : 0, clkAuto, unitsF, tzIdx, scSpeed, anScan, hwMuteMode, syncIdx, saverIdx, autoLoc ? 1 : 0, wifiPause, rdsQ, seekLvl, fmSnd, alOn, alH, alM, alP, alD, swGuide, lowOff, tb, tsrc, syInfo, wxs);
   webSrv.send(200, "application/json", j);
 }
 static bool argInt(const char *k, int lo, int hi, int &out) {
@@ -3330,7 +2904,7 @@ static void onSettingsSave() {
   if (webSrv.hasArg("reset")) {                                    // defaults (stations, WiFi, calibration are kept)
     bright = 8; dimIdx = 3; theme = 0; dialStyle = 0; scSpeed = 1; anScan = 3; hwMuteMode = 0; attIdx = 0; amBwIdx = 1; ssbBwIdx = 1; batScale = 1.0f;
     chgMode = 3; knobFlip = (ENC_FLIP_DEFAULT != 0); encDiv = ENC_STEPS_DEFAULT; blActiveHigh = (BL_ACTIVE_HIGH_DEFAULT != 0);
-    bfoFlipL = false; bfoFlipU = false; clkAuto = 2; syncIdx = 0; saverIdx = 0; autoLoc = true; wifiPause = 0; seekLvl = 1; fmSnd = 0; alOn = 0; alH = 7; alM = 0; alP = 1; alD = 0; swGuide = 1; lowOff = 1; auEngine = 0; rdsQ = 1; unitsF = 1; tzIdx = 0; vol = 18; muted = false;
+    bfoFlipL = false; bfoFlipU = false; clkAuto = 2; syncIdx = 0; saverIdx = 0; autoLoc = true; wifiPause = 0; seekLvl = 1; fmSnd = 0; alOn = 0; alH = 7; alM = 0; alP = 1; alD = 0; swGuide = 1; lowOff = 1; rdsQ = 1; unitsF = 1; tzIdx = 0; vol = 18; muted = false;
     applyTheme(theme); blSet(bright); applyGain(); applyVolume(); pollCharge();
     setenv("TZ", TZ_STR[tzIdx], 1); tzset();
     saveSettings();
@@ -3341,8 +2915,7 @@ static void onSettingsSave() {
   if (argInt("bright", 1, 10, v))     { bright = (uint8_t)v; blSet(bright); }
   if (argInt("dim", 0, 5, v))         dimIdx = (uint8_t)v;
   if (argInt("theme", 0, NTHEMES - 1, v)) { theme = (uint8_t)v; applyTheme(theme); }
-  if (argInt("dial", 0, 2, v))        { dialStyle = (uint8_t)(v == 2 ? 3 : v); auNeedCal = true; }
-  if (argInt("aueng", 0, 1, v))       { auEngine = (uint8_t)v; auDmaStop(); auDmaFail = false; auNeedCal = true; }
+  if (argInt("dial", 0, 2, v))        { dialStyle = (uint8_t)(v == 2 ? 3 : v); }
   if (argInt("scsp", 0, 2, v))        scSpeed = (uint8_t)v;
   if (argInt("ascan", 0, 4, v))       { anScan = (uint8_t)v; bgNext = millis() + 2000; }
   if (argInt("hwm", 0, 2, v))         { hwMuteMode = (uint8_t)v; hwMute(false); }
@@ -3447,7 +3020,7 @@ static void onWifiSave() {
     prefs.putString("wssid", ssid);
     prefs.putString("wpass", pass);
     wifiSaved = true;
-    if (screen == SCR_UPDATE) webSrv.send(200, "text/plain", "Saved. On the radio tap CANCEL, then open WIFI UPDATE again. It will join your home WiFi.");
+    if (screen == SCR_UPDATE) webSrv.send(200, "text/plain", "Saved. On the radio tap CANCEL, then open FIRMWARE UPDATE again. It will join your home WiFi.");
     else { webSrv.send(200, "text/plain", "Saved. The radio is joining that WiFi now - this page will stop answering until you open ats25x1.local again."); wifiNewCreds = true; }
   }
 }
@@ -3675,7 +3248,7 @@ static void exitScope(bool tuneHere) {
   audioSweepMute(false);
   enterMain();
 }
-static void anCapture() {                         // keep the latest sweep for the analyzer-style dial
+static void anCapture() {                         // keep the latest sweep for the graph dial
   uint16_t n = scN > 300 ? 300 : scN;
   memcpy(anRow, scRow, n);
   anN = n; anMin = scMin; anStep = scStep; anBand = bandIdx; anFm = (mode == M_FM); anValid = true;
@@ -4076,11 +3649,11 @@ static void clockSyncService(uint32_t now) {
   switch (syState) {
     case SY_CONNECT:
       if (WiFi.status() == WL_CONNECTED) { ntpBegin(); syState = SY_NTP; syT0 = now; }
-      else if (now - syT0 > 30000) { snprintf(syShort, sizeof syShort, "WIFI NOT JOINED"); syEnd(false, false, "HOME WIFI NOT FOUND OR WRONG PASSWORD"); }
+      else if ((int32_t)(now - syT0) > 30000) { snprintf(syShort, sizeof syShort, "WIFI NOT JOINED"); syEnd(false, false, "HOME WIFI NOT FOUND OR WRONG PASSWORD"); }
       break;
     case SY_NTP: {
       if (ntpDone) { timeSynced = true; dirty |= D_CLOCK; syState = SY_FETCH; }      // the internet really answered
-      else if (now - syT0 > 8000) { netNeedTime = true; syState = SY_FETCH; }      // the time-server port seems blocked: read the time from a web reply instead
+      else if ((int32_t)(now - syT0) > 8000) { netNeedTime = true; syState = SY_FETCH; }      // the time-server port seems blocked: read the time from a web reply instead
       break;
     }
     case SY_FETCH: {
@@ -4194,11 +3767,11 @@ static void alarmSnooze() {
   toast("SNOOZE 9 MIN", 2500);
 }
 static void alarmService(uint32_t now) {
-  if (alRamp && now - alRampAt >= 2000) { alRampAt = now; if (vol < alTarget) { vol++; applyVolume(); } else alRamp = false; }
-  if (alState == 1 && now - alStartAt > 1800000UL) alState = 0;                     // rang for 30 minutes: let it be
+  if (alRamp && (int32_t)(now - alRampAt) >= 2000) { alRampAt = now; if (vol < alTarget) { vol++; applyVolume(); } else alRamp = false; }
+  if (alState == 1 && (int32_t)(now - alStartAt) > 1800000UL) alState = 0;                     // rang for 30 minutes: let it be
   if (alState == 2 && (int32_t)(now - alNextAt) >= 0) alarmRing(true);
   static uint32_t tChk = 0;
-  if (now - tChk < 1000) return;
+  if ((int32_t)(now - tChk) < 1000) return;
   tChk = now;
   if (!alOn || screen == SCR_UPDATE) return;
   time_t t = time(nullptr);
@@ -4216,14 +3789,14 @@ static void logTick(uint32_t now) {                      // a station that staye
   static bool logged = false;
   if (mode != M_FM) { lastF = 0; return; }
   if (fHz != lastF) { lastF = fHz; since = now; logged = false; return; }
-  if (!logged && now - since > 10000 && rssiShow >= 18) {
+  if (!logged && (int32_t)(now - since) > 10000 && rssiShow >= 18) {
     logged = true;
     const char *nm = nameFor(fHz);
     logHear(fHz, nm ? nm : "", rssiShow);
   }
 }
 static void saverTick(uint32_t now) {
-  if (now - svAt < 70) return;
+  if ((int32_t)(now - svAt) < 70) return;
   svAt = now;
   svFrame++;
   svWx += 3 * svWdir;
@@ -4242,7 +3815,7 @@ static void saverTick(uint32_t now) {
   saverSpr.pushSprite(svX, svY);
 }
 
-// ---- analyzer auto scan: refreshes the band picture by itself (silent while it sweeps) ----
+// ---- graph auto scan: refreshes the band picture by itself (silent while it sweeps) ----
 static const uint32_t AS_INTERVAL[5] = {0, 0, 30000UL, 60000UL, 1500UL};
 static void bgRestore() {                         // back to the listening frequency (RDS data is kept)
   if (mode == M_FM) rx.setFrequency((uint16_t)(fHz / 10000UL));
@@ -4374,9 +3947,9 @@ static uint8_t touchPoll(uint16_t &x, uint16_t &y) {   // 0 nothing, 1 new press
   if (p) {
     seenAt = now;
     lx = tx; ly = ty;
-    if (!down && now - last > 150) { down = true; fired = false; downAt = now; last = now; x = tx; y = ty; return 1; }
-    if (down && !fired && now - downAt > 800) { fired = true; x = lx; y = ly; return 2; }
-  } else if (down && now - seenAt > 150) {              // a finger that flickers off for a moment is still "held"
+    if (!down && (int32_t)(now - last) > 150) { down = true; fired = false; downAt = now; last = now; x = tx; y = ty; return 1; }
+    if (down && !fired && (int32_t)(now - downAt) > 800) { fired = true; x = lx; y = ly; return 2; }
+  } else if (down && (int32_t)(now - seenAt) > 150) {              // a finger that flickers off for a moment is still "held"
     down = false;
     if (!fired) { x = lx; y = ly; return 3; }
   }
@@ -4409,8 +3982,8 @@ static void handleButton(uint32_t now) {
   static uint32_t t0 = 0;
   bool p = (digitalRead(PIN_ENC_SW) == LOW);
   if (p && !down) { down = true; longDone = false; t0 = now; woke = wake(); }
-  else if (p && down && !longDone && now - t0 > 700) { longDone = true; if (!woke && screen == SCR_MAIN) toggleMute(); }
-  else if (!p && down) { down = false; if (!longDone && !woke && now - t0 > 25) onShortPress(); }
+  else if (p && down && !longDone && (int32_t)(now - t0) > 700) { longDone = true; if (!woke && screen == SCR_MAIN) toggleMute(); }
+  else if (!p && down) { down = false; if (!longDone && !woke && (int32_t)(now - t0) > 25) onShortPress(); }
 }
 
 // ================================================================ SETUP / LOOP
@@ -4473,6 +4046,8 @@ void setup() {
   analogSetPinAttenuation(PIN_CHG, ADC_11db);
 
   prefs.begin("ats25x1", false);
+  { static const char *OLD[] = {"aueng", "aueng2", "aupin", "aupin2", "chg", "cities", "cities2"};   // settings of older firmware versions that are no longer used
+    for (uint8_t i = 0; i < sizeof OLD / sizeof OLD[0]; i++) prefs.remove(OLD[i]); }
   crashGuard();
   loadSettings();
   if (hwMuteMode) hwMute(false);
@@ -4564,28 +4139,25 @@ void loop() {
 
   bgService(now);
   alarmService(now);
-  if (screen == SCR_MAIN && dialOk && !saverActive && now - tPup > 100) { tPup = now; puppyTick(); dirty |= D_DIAL; }
+  if (screen == SCR_MAIN && dialOk && !saverActive && (int32_t)(now - tPup) > 100) { tPup = now; puppyTick(); dirty |= D_DIAL; }
   if (saverActive) {
     saverTick(now);
   } else if (screen == SCR_MAIN) {
-    if (now - tSig > 200 && !bgActive) { tSig = now; pollSignal(); }
-    if (now - tRds > 40 && !bgActive) { tRds = now; pollRds(); }
-    if (now - tClk > 1000) { tClk = now; int m = clockMinutes(); if (m != lastMin) { lastMin = m; dirty |= D_CLOCK; } }
+    if ((int32_t)(now - tSig) > 200 && !bgActive) { tSig = now; pollSignal(); }
+    if ((int32_t)(now - tRds) > 40 && !bgActive) { tRds = now; pollRds(); }
+    if ((int32_t)(now - tClk) > 1000) { tClk = now; int m = clockMinutes(); if (m != lastMin) { lastMin = m; dirty |= D_CLOCK; } }
     if (toastUntil && now > toastUntil) { toastUntil = 0; dirty |= D_INFO; }
     logTick(now);
     if (focusVol && (int32_t)(now - focusAt) > 5000) { focusVol = false; dirty |= D_STATUS | D_FREQ; }   // unused for 5 s: the knob tunes again
-    if (auDmaRun) auDmaStop();
-    { static uint32_t tShare = 0;
-      if (auDmaRun && now - tShare > 20000) { tShare = now; auDmaStop(); pollCharge(); pollBattery(); } }   // every 20 s: a short pause so battery and charge can be read
-    if (dialStyle >= 2 && dialOk && now - tAud > 250) { tAud = now; trendPush(); dirty |= D_DIAL; }
+    if (dialStyle >= 2 && dialOk && (int32_t)(now - tAud) > 250) { tAud = now; trendPush(); dirty |= D_DIAL; }
     serviceMain();
   } else if (screen == SCR_RDS) {
     static uint32_t tDg = 0, tDgP = 0;
-    if (now - tDgP > 40) { tDgP = now; pollRds(); }
-    if (now - tDg > 500) { tDg = now; rdsDiagDraw(false); }
+    if ((int32_t)(now - tDgP) > 40) { tDgP = now; pollRds(); }
+    if ((int32_t)(now - tDg) > 500) { tDg = now; rdsDiagDraw(false); }
   } else if (screen == SCR_INFO) {
     static uint32_t tInfo = 0;
-    if (now - tInfo > 1000) { tInfo = now; infoDraw(false); }
+    if ((int32_t)(now - tInfo) > 1000) { tInfo = now; infoDraw(false); }
   } else if (screen == SCR_UPDATE) {
     updService();
   } else if (screen == SCR_SCOPE) {
@@ -4596,10 +4168,10 @@ void loop() {
     memMsgUntil = 0;
     drawMemHeader();
   }
-  if (now - tBat > 4000) { tBat = now; pollBattery(); }
-  if (now - tChg > 2000) { tChg = now; pollCharge(); }
-  if (screen == SCR_MENU && menuPage == 99 && now - tLive > 500) { tLive = now; drawMenuRow(9); }   // live charge reading
-  if (now - tWifi > 3000) {                                    // WiFi signal bars
+  if ((int32_t)(now - tBat) > 4000) { tBat = now; pollBattery(); }
+  if ((int32_t)(now - tChg) > 2000) { tChg = now; pollCharge(); }
+  if (screen == SCR_MENU && menuPage == 99 && (int32_t)(now - tLive) > 500) { tLive = now; drawMenuRow(9); }   // live charge reading
+  if ((int32_t)(now - tWifi) > 3000) {                                    // WiFi signal bars
     tWifi = now;
     int8_t l = -1;
     if (WiFi.status() == WL_CONNECTED) { int r = WiFi.RSSI(); l = (r >= -55) ? 4 : (r >= -65) ? 3 : (r >= -75) ? 2 : 1; }
@@ -4611,7 +4183,7 @@ void loop() {
     if (clkAuto == 2 && wifiWanted() && wifiUp && syState == SY_IDLE && screen != SCR_UPDATE && wSid[0]) {
       if (WiFi.status() == WL_CONNECTED) downSince = 0;
       else if (!downSince) downSince = now;
-      else if (now - downSince > 6000 && now - tRe > 12000) { tRe = now; WiFi.disconnect(); wifiJoin(); }
+      else if ((int32_t)(now - downSince) > 6000 && (int32_t)(now - tRe) > 12000) { tRe = now; WiFi.disconnect(); wifiJoin(); }
     } else downSince = 0;
   }
   if (wifiNewCreds && screen != SCR_UPDATE && syState == SY_IDLE) {      // WiFi name/password changed from the browser
@@ -4642,7 +4214,7 @@ void loop() {
     toast(batWarnEvent == 2 ? "BATTERY CRITICAL - CHARGE NOW" : "LOW BATTERY - CHARGE SOON", 5000, true);
     batWarnEvent = 0;
   }
-  if (screen == SCR_MAIN && batP <= 15 && batV > 2.5f && now - tBlink > 500) { tBlink = now; batBlink = !batBlink; dirty |= D_STATUS; }
+  if (screen == SCR_MAIN && batP <= 15 && batV > 2.5f && (int32_t)(now - tBlink) > 500) { tBlink = now; batBlink = !batBlink; dirty |= D_STATUS; }
   // screen dimming
   if (!dimmed && dimIdx && screen != SCR_SCOPE && screen != SCR_UPDATE &&
       (uint32_t)(millis() - lastActivity) > (uint32_t)DIM_SECS[dimIdx] * 1000UL) { dimmed = true; blSet(1); }   // fresh millis(): 'now' can be older than lastActivity
@@ -4655,9 +4227,9 @@ void loop() {
   static bool crashCleared = false;
   if (!crashCleared && now > 25000) { crashCleared = true; if (prefs.getUChar("crashn", 0)) prefs.putUChar("crashn", 0); }   // it ran 25 s: not a crash loop
   static uint32_t tSaveClk = 0;
-  if (timeSynced && now - tSaveClk > 600000UL) { tSaveClk = now; saveClock(); }
+  if (timeSynced && (int32_t)(now - tSaveClk) > 600000UL) { tSaveClk = now; saveClock(); }
   if (saveAt && now > saveAt) saveSettings();
-  if (namesDirty && now - tNames > 20000) { tNames = now; namesDirty = false; namesSave(); }
-  { static uint32_t tSlog = 0; if (slogDirty && now - tSlog > 60000UL) { tSlog = now; slogDirty = false; prefs.putBytes("slog", slog, sizeof slog); } }
+  if (namesDirty && (int32_t)(now - tNames) > 20000) { tNames = now; namesDirty = false; namesSave(); }
+  { static uint32_t tSlog = 0; if (slogDirty && (int32_t)(now - tSlog) > 60000UL) { tSlog = now; slogDirty = false; prefs.putBytes("slog", slog, sizeof slog); } }
   if (screen != SCR_SCOPE) delay(2);
 }

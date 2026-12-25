@@ -7,9 +7,14 @@ A small, flicker-free firmware for the ATS-25X1 (ESP32 + Si4732 + ILI9341 + touc
 battery readout, touch and encoder control, amber/cream/brass retro look with an analogue dial.
 No WiFi in normal use (only in the optional update screen), no decoders.
 
-> **Untested.** This was written without the hardware or the libraries to compile against.
-> The pin map comes from the stock `setting.ini` defaults. Expect to tune a few things on first boot
-> (see Troubleshooting). Keep the stock-firmware backup before flashing.
+> Hobby firmware written for one radio and tested on it. Keep a backup of the stock firmware before flashing (see README).
+
+## Changes in 6.0 (clean-up release)
+- Removed all the old audio-analyzer / I2S sampling code (about 400 lines) and its menu rows and saved settings; none of it ran any more. Old saved settings from earlier versions are erased on first start.
+- Every timer in the main loop now survives the "elapsed time looks huge" slip that had broken the volume knob in 5.6.
+- Names fixed: the scan-based dial is called GRAPH everywhere (menu, web page), WIFI > FIRMWARE UPDATE in all messages.
+- Web settings buffer made larger so the settings page can never be cut off.
+- Documentation: new README (install from stock, browser update, web page), INSTALL_MAC brought up to date, GitHub now builds the .bin files.
 
 ## Changes in 5.8
 - RDS: groups were being counted again and again (about 31 per second, real RDS is about 11). The radio now only takes a group when one is really waiting, so votes, quality and RDS TEST numbers are real.
@@ -23,7 +28,7 @@ No WiFi in normal use (only in the optional update screen), no decoders.
 ## Changes in 5.5
 - NEW: RDS TEST screen (MENU > SYSTEM key > RDS TEST). Shows live what the chip receives: sync, groups per second, raw PI code, genre, raw station name, the name shown, call letters, label, group counts and raw radio text. Film it on a station with trouble.
 - Simpler RDS timing: fewer confirmations before a name or text is accepted (names about 2x faster), label settles after 3 s instead of 6 s.
-- Charging indicator: new AUTO charge-sense mode (now the default). It uses the charge pin if it goes high, and also detects the quick battery-voltage rise when USB power is plugged in. Menu > Radio/Advanced "CHARGE SENSE" still has OFF / HIGH / LOW / AUTO. The live mV reading of the pin is shown on the CHARGE row.
+- Charging indicator: new AUTO charge-sense mode (now the default). It uses the charge pin if it goes high, and also detects the quick battery-voltage rise when USB power is plugged in. Menu > Radio/Advanced "CHARGE SENSE" still has OFF / HIGH / LOW / AUTO. (The pin turned out not to carry any charge signal on this board; the voltage detector does the work.)
 
 ## Changes in 5.4
 - RDS display rework: the fixed label now shows the call letters decoded from the station's ID code, or else a station name that has stayed unchanged for 6 seconds (stations that send rotating text in the 8-letter name field, such as song fragments, no longer change the label or get saved as station names).
