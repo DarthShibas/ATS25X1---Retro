@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "5.8"
+#define FW_VERSION "5.9"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -111,7 +111,7 @@ static const uint8_t THEMES[NTHEMES][16][3] = {
 // scope colours: dark -> mid -> bright, as indexes into the theme (6 = accent, 5 = brass, 12 = red, 8 = text, 0 = background)
 static const uint8_t SC_MID[NTHEMES] = {6, 6, 6, 12, 5, 12, 5, 5};
 static const uint8_t SC_HI[NTHEMES]  = {8, 8, 13, 6, 8, 6, 6, 8};
-static const char *THEME_NAMES[NTHEMES] = {"AMBER", "GREEN", "HALLOWEEN", "FRI 13", "SHIBA", "XMAS", "NEON", "ARCTIC"};
+static const char *THEME_NAMES[NTHEMES] = {"AMBER", "GREEN", "HALLOWEEN", "FRI 13", "SHIBA INU", "XMAS", "NEON", "ARCTIC"};
 static uint8_t theme = 0;
 static void applyTheme(uint8_t t) {
   uint16_t *c[16] = {&C_BG, &C_PANEL, &C_KEY, &C_KEY_HI, &C_KEY_LO, &C_BRASS, &C_AMBER, &C_AMBER_DK,
@@ -2972,7 +2972,7 @@ button{background:#ffb000;border:0;padding:12px 28px;font-size:18px;font-weight:
 <script>
 var F=[['vol','Volume (0-30)','n',0,30],['bright','Screen brightness (1-10)','n',1,10],
 ['dim','Dim the screen after',['Off','15 sec','30 sec','1 min','2 min','5 min']],
-['theme','Theme',['Amber','Green','Halloween','FRI 13','Shiba','Christmas','Neon','Arctic']],['dial','Dial style',['Retro','Analyzer (blood on FRI 13)','Signal trend']],
+['theme','Theme',['Amber','Green','Halloween','FRI 13','Shiba Inu','Christmas','Neon','Arctic']],['dial','Dial style',['Retro','Analyzer (blood on FRI 13)','Signal trend']],
 ['scsp','Scope sweep speed',['Fine','Normal','Fast']],['ascan','Analyzer auto scan',['Off','Once per band','Every 30 s','Every 60 s','Live (non-stop)']],
 ['hwm','Hardware mute pin (try if sweeps chirp)',['Off','High = mute','Low = mute']],
 ['att','AGC / attenuator',['Auto','ATT 6','ATT 12','ATT 18','ATT 24','ATT 30','ATT 36']],
