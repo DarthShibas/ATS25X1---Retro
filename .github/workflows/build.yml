@@ -18,15 +18,18 @@ jobs:
           path: ~/.platformio
           key: pio-${{ hashFiles('platformio.ini') }}
       - run: pip install platformio
-      - name: First build (downloads the libraries)
-        run: pio run
-      - name: Add the SSB patch from the SI4735 library, then build again
+      - name: Install the libraries and add the SSB patch from the SI4735 library
         run: |
+          pio pkg install
           P=$(find .pio/libdeps -name patch_init.h | head -1)
           test -n "$P"
           cp "$P" src/patch_init.h
           grep -c ssb_patch_content src/patch_init.h
+      - name: Build (clean, so the patch is certainly included)
+        run: |
+          pio run -t clean
           pio run
+          ls -l .pio/build/ats25x1/firmware.bin
       - name: Publish the update file and the full install image
         env:
           GH_TOKEN: ${{ github.token }}
