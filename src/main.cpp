@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.0"
+#define FW_VERSION "6.1"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -295,7 +295,7 @@ static char     syShort[22] = "";
 static char     webPin[24] = "";                        // browser sign-in PIN (user "radio"), kept between restarts
 static bool     webOn = false, wifiNewCreds = false, syGood = false;                      // short reason shown on the clock line when a sync fails
 static int8_t   wifiLvl = -1;                          // -1 hidden, 0 connecting/lost, 1..4 bars
-static char     wxLat[12] = "42.65", wxLon[12] = "-73.76";   // default: Albany NY (change on the update page)
+static char     wxLat[12] = "", wxLon[12] = "";   // empty until your location is found automatically or entered on the update page
 static bool     timeSynced = false, wxValid = false;
 static float    wxTempC = 0;
 static uint32_t syncNextAt = 8000;
@@ -500,8 +500,8 @@ static void loadSettings() {
   saverIdx = prefs.getUChar("saver", 0);
   tzIdx    = prefs.getUChar("tz", 0);
   unitsF   = prefs.getUChar("unitf", 1);
-  prefs.getString("lat", "42.65").toCharArray(wxLat, sizeof wxLat);
-  prefs.getString("lon", "-73.76").toCharArray(wxLon, sizeof wxLon);
+  prefs.getString("lat", "").toCharArray(wxLat, sizeof wxLat);
+  prefs.getString("lon", "").toCharArray(wxLon, sizeof wxLon);
   dimIdx   = prefs.getUChar("dim", 3);
   attIdx   = prefs.getUChar("att", 0);
   memset(names, 0, sizeof names);
@@ -2537,7 +2537,7 @@ button{background:#ffb000;border:0;padding:12px 28px;font-size:18px;font-weight:
 <button onclick="bkp()" style="font-size:14px;padding:8px 16px">DOWNLOAD BACKUP</button><br><br><input type="file" id="bk" accept=".json"><br><button onclick="rsb()" style="font-size:14px;padding:8px 16px">RESTORE BACKUP</button><div id="bmsg"></div></div>
 <div class="box"><h2>Clock &amp; weather</h2><p>With a saved home WiFi, the radio sets its clock and reads the outside temperature and weather every few minutes (choose how often above, or keep it connected all the time). Your location:</p>
 <form method="POST" action="/clock"><input type="text" name="lat" value="%LAT%" placeholder="latitude"><br><input type="text" name="lon" value="%LON%" placeholder="longitude"><br><button type="submit">SAVE</button></form></div>
-<div class="box"><h2>Station names</h2><p>One per line: frequency in MHz, a comma, a name of up to 8 letters, and optionally a comma and the city (for example <b>90.3,WAMC,Albany NY</b>; for a city only: <b>90.3,,Albany NY</b>). The radio shows this name until the station sends its own, and it also remembers names it has decoded well.</p>
+<div class="box"><h2>Station names</h2><p>One per line: frequency in MHz, a comma, a name of up to 8 letters, and optionally a comma and the city (for example <b>99.5,WXYZ,Springfield</b>; for a city only: <b>99.5,,Springfield</b>). The radio shows this name until the station sends its own, and it also remembers names it has decoded well.</p>
 <textarea id="nm" rows="8" style="width:90%;background:#160f0a;color:#eedcb0;border:2px solid #b0863e"></textarea><br><button onclick="svn()" style="font-size:14px;padding:8px 16px">SAVE NAMES</button><div id="nmsg"></div></div>
 <div class="box"><h2>Tune by name</h2><div id="nb">Save some station names above, then tap one here to tune the radio.</div></div>
 <div class="box"><h2>Browser password</h2><p>Choose your own password (8 to 20 letters and numbers, no spaces). The sign-in name stays <b>radio</b>.</p>
@@ -2995,7 +2995,7 @@ static void onClockSave() {
   String la = webSrv.arg("lat"), lo = webSrv.arg("lon");
   float fa = la.toFloat(), fo = lo.toFloat();
   if (la.length() == 0 || lo.length() == 0 || la.length() > 10 || lo.length() > 10 || fa < -90 || fa > 90 || fo < -180 || fo > 180) {
-    webSrv.send(400, "text/plain", "Please enter a latitude (-90 to 90) and longitude (-180 to 180), for example 42.65 and -73.76.");
+    webSrv.send(400, "text/plain", "Please enter a latitude (-90 to 90) and longitude (-180 to 180), for example 48.85 and 2.35.");
     return;
   }
   autoLoc = false;                                                 // typed coordinates win over the automatic location
@@ -3483,6 +3483,7 @@ static void syEnd(bool timeOk, bool wxOk, const char *why) {
 }
 static bool wxOpenMeteo() {                         // HTTPS (needs ~58 kB of free memory)
   if (ESP.getMaxAllocHeap() < 46000) { wxErr = -101; return false; }
+  if (!wxLat[0] || !wxLon[0]) return false;         // no location yet
   WiFiClientSecure client;
   client.setInsecure();
   HTTPClient http;
@@ -3514,6 +3515,7 @@ static bool wxOpenMeteo() {                         // HTTPS (needs ~58 kB of fr
   return ok;
 }
 static bool wxWttr() {                             // plain HTTP fallback: answers like "+3C Partly cloudy"
+  if (!wxLat[0] || !wxLon[0]) return false;
   WiFiClient client;
   HTTPClient http;
   char url[140];

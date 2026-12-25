@@ -81,7 +81,7 @@ Open the same page as for updating (**MENU > WIFI > FIRMWARE UPDATE**, then the 
 
 - **Radio settings:** every setting from the radio's menu (volume, brightness, theme, dial style, knob direction, RDS accuracy, alarm, clock and weather options and more). A change is saved right away. **RESTORE DEFAULT SETTINGS** resets them (stations and WiFi are kept).
 - **Presets:** download `presets.csv`, edit it in a spreadsheet (slot 1 to 36, frequency in kHz, mode FM/AM/LSB/USB), upload it back.
-- **Station names:** a box with one station per line: `90.3,WAMC,Albany NY` (frequency, name, city). Leave the name empty to only add a city: `90.3,,Albany NY`. The radio uses these for the label and the scrolling info line and also learns names by itself.
+- **Station names:** a box with one station per line: `99.5,WXYZ,Springfield` (frequency, name, city). Leave the name empty to only add a city: `99.5,,Springfield`. The radio uses these for the label and the scrolling info line and also learns names by itself.
 - **Backup / restore:** download one backup file with your settings, presets and station names, and restore it later (or on a second radio).
 - **Home WiFi:** save your WiFi name and password.
 

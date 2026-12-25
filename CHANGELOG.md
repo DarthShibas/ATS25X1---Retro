@@ -9,7 +9,11 @@ No WiFi in normal use (only in the optional update screen), no decoders.
 
 > Hobby firmware written for one radio and tested on it. Keep a backup of the stock firmware before flashing (see README).
 
+## Changes in 6.1
+- Privacy clean-up: no built-in location or local station names anywhere in the code, web page or docs (see 6.0 notes below).
+
 ## Changes in 6.0 (clean-up release)
+- No built-in location: weather starts only once your location is found automatically (or entered on the web page). Examples in the docs and web page use made-up stations and places.
 - Removed all the old audio-analyzer / I2S sampling code (about 400 lines) and its menu rows and saved settings; none of it ran any more. Old saved settings from earlier versions are erased on first start.
 - Every timer in the main loop now survives the "elapsed time looks huge" slip that had broken the volume knob in 5.6.
 - Names fixed: the scan-based dial is called GRAPH everywhere (menu, web page), WIFI > FIRMWARE UPDATE in all messages.
@@ -38,10 +42,9 @@ No WiFi in normal use (only in the optional update screen), no decoders.
 - The station name / call letters are now a fixed label at the left of the upper line and only the radio text scrolls (the call letters no longer scroll off screen). US stations send an ID code from which the radio works out the four-letter call sign (for example WMHT); if there is no usable code, the station name is shown instead. If a station sends a name different from its call letters, the name starts the scrolling text.
 
 ## Changes in 5.2
-- Removed the built-in Capital Region city list (the radio should not be tied to one area). Cities are now entered only on the web page's Station names box (`90.3,WAMC,Albany NY`); any cities saved by v5.1 are cleared.
+- Removed the built-in city list (the radio should not be tied to one area). Cities are now entered only on the web page's Station names box (`99.5,WXYZ,Springfield`); any cities saved by v5.1 are cleared.
 
 ## Changes in 5.1
-- Built-in city list for the Capital Region (NY): 37 FM stations (from Wikipedia's "Media in New York's Capital District"). The city shows beside the station name in the scrolling line, even before the station sends its RDS name. Edit or replace it in the web page's Station names box (format `90.3,WAMC,Albany NY` or `90.3,,Albany NY`); the button LOAD CAPITAL REGION CITIES puts the built-in list back.
 
 ## Changes in 5.0
 - STATION LOG (MENU > TOOLS page > STATION LOG): every FM station that stays tuned for 10 s with a decent signal, or whose name the radio decodes, is logged (frequency, name, signal, time). Tap an entry to tune it. Also downloadable from the web page (station-log.csv). Keeps the newest 40.
@@ -51,7 +54,7 @@ No WiFi in normal use (only in the optional update screen), no decoders.
 - Settings backup: the web page has DOWNLOAD BACKUP / RESTORE BACKUP (settings, presets, station names and cities in one file).
 - FM SOUND has a third choice, AUTO MONO: goes mono on a weak signal, back to stereo when it improves (3 s each way).
 - SW GUIDE (TOOLS page, default on): on shortwave, shows time stations (WWV/WWVH, CHU) and the broadcast-band name for the frequency.
-- City names: station names on the web page can now carry a city (for example 90.3,WAMC,Albany NY). The city shows beside the station name in the scrolling line.
+- City names: station names on the web page can now carry a city (for example 99.5,WXYZ,Springfield). The city shows beside the station name in the scrolling line.
 - Menu is now 7 pages + the WIFI sub-menu: DISPLAY, RADIO, CLOCK, ALARM, TOOLS, SYSTEM, ADVANCED.
 
 ## Changes in 4.10
@@ -126,7 +129,7 @@ No WiFi in normal use (only in the optional update screen), no decoders.
 - **Bigger screensaver**: larger picture, and the theme character walks back and forth along the bottom while the clock and weather bounce around the screen.
 
 ## Changes in 3.4
-- **RDS**: per-character voting for station name and RadioText, a station-name memory (the radio remembers names it decoded well), and an editable station list on the web page (`90.3,WAMC`, one per line). Default RDS ACCURACY is now FAST; STRICT is available if you see wrong letters.
+- **RDS**: per-character voting for station name and RadioText, a station-name memory (the radio remembers names it decoded well), and an editable station list on the web page (`99.5,WXYZ`, one per line). Default RDS ACCURACY is now FAST; STRICT is available if you see wrong letters.
 - **Audio analyzer**: the noise baseline is now learned from the live audio, so it moves with the sound on GPIO32 (where your photo showed audio present).
 - **Network task**: time, location and weather are fetched in the background, so the radio never freezes while syncing.
 - **Automatic location and time zone** from your internet address (AUTO LOCATION; turns itself off if you set a time zone or coordinates by hand).
@@ -213,7 +216,7 @@ No WiFi in normal use (only in the optional update screen), no decoders.
 - **Battery percentage** instead of volts, with a green **lightning bolt** while charging. Battery curve is for a 3.7 V / 2000 mAh Li-ion cell charged to 4.2 V. Voltage is still shown in MENU > BATTERY CAL.
 - **Charge detection** uses the stock firmware's "battery charge" input (GPIO36). I could not see how it is wired, so MENU page 2 has CHARGE SENSE (OFF / HIGH / LOW) and a live CHARGE LIVE reading in millivolts. Plug the charger in and out and watch the number: if it goes above about 1000 mV when charging, use HIGH; if it drops below, use LOW; OFF hides the bolt.
 - **Scrolling RDS.** The upper line scrolls the station name and radio text smoothly across the screen up to the genre (e.g. Top 40). The lower line scrolls extra information: call letters (decoded from the US RBDS code), PI code, stereo/mono. At the right of the lower line is the **clock and outside temperature**.
-- **Clock and weather.** With a saved home WiFi (see WIFI UPDATE) the radio sets its clock from the internet and reads the outside temperature a few seconds after power-on and then every 30 minutes (WiFi is off the rest of the time). Settings are on MENU page 4: CLOCK SYNC (AUTO/OFF), SYNC NOW, TEMP UNITS (F/C), TIME ZONE (Eastern / Central / Mountain / Pacific / UTC). Your location for the weather is set on the WIFI UPDATE web page (default: Albany, NY). Without WiFi the clock falls back to the RDS clock.
+- **Clock and weather.** With a saved home WiFi (see WIFI UPDATE) the radio sets its clock from the internet and reads the outside temperature a few seconds after power-on and then every 30 minutes (WiFi is off the rest of the time). Settings are on MENU page 4: CLOCK SYNC (AUTO/OFF), SYNC NOW, TEMP UNITS (F/C), TIME ZONE (Eastern / Central / Mountain / Pacific / UTC). Your location for the weather is set on the WIFI UPDATE web page (found automatically, or entered by hand). Without WiFi the clock falls back to the RDS clock.
 - **Dial style** (MENU > DIAL STYLE): RETRO (the analogue dial) or GRAPH, a spectrum-analyzer picture (graticule, bars, tuned-frequency marker, live signal level). On the **FRI 13** theme the analyzer is drawn as **dripping blood**. The analyzer shows the most recent SCOPE sweep of the band you are on (tap the S-meter to sweep) because the receiver chip cannot show a live spectrum.
 - **Long-press to save.** Press and hold the frequency area (the big digits or the text lines) for about a second to store the current station in the next free memory slot. Press and hold a slot in MEM to store the current station into that slot.
 - Menu now has 4 pages (PAGE key).
