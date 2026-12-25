@@ -42,7 +42,9 @@ jobs:
         run: |
           A=$(cat size_nopatch.txt)
           B=$(stat -c %s .pio/build/ats25x1/firmware.bin)
-          echo "without patch $A, with patch $B"
+          D=$(grep -c patch_init .pio/build/ats25x1/src/main.cpp.o.d || true)
+          L=$(find .pio/libdeps -name patch_init.h | head -3 | tr '\n' ' ')
+          echo "::error::sizes without=$A with=$B depfile_mentions=$D patchfiles=$L"
           test "$B" -gt "$A"
       - name: Publish the update file and the full install image
         env:
