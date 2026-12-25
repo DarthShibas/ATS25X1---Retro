@@ -26,14 +26,20 @@ jobs:
           pio run
           stat -c %s .pio/build/ats25x1/firmware.bin > size_nopatch.txt
           cat size_nopatch.txt
-      - name: Add the SSB patch from the SI4735 library and build again
+      - name: Find the SSB patch file
         run: |
-          P=$(find .pio/libdeps -name patch_init.h | head -1)
-          test -n "$P"
-          cp "$P" src/patch_init.h
+          find / -name patch_init.h -not -path "*/proc/*" 2>/dev/null | head -5
+          test -n "$(find .pio/libdeps -name patch_init.h | head -1)"
+      - name: Copy the SSB patch into the project
+        run: |
+          cp "$(find .pio/libdeps -name patch_init.h | head -1)" src/patch_init.h
           grep -c ssb_patch_content src/patch_init.h
+      - name: Build again with the patch
+        run: |
           pio run -t clean
           pio run
+      - name: Check the patch is really in the build
+        run: |
           A=$(cat size_nopatch.txt)
           B=$(stat -c %s .pio/build/ats25x1/firmware.bin)
           echo "without patch $A, with patch $B"
