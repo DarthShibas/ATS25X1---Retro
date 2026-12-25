@@ -10,6 +10,42 @@ Version history, hardware notes and troubleshooting are in [CHANGELOG.md](CHANGE
 
 ---
 
+## Which radios does this work with?
+
+**Confirmed: the ATS25X1 only.** It was written for, and tested on, one ATS25X1 (ESP32-D0WDQ5, Si4732, 320x240 ILI9341 touch screen, rotary knob with push switch, 4 MB flash, 3.7 V Li-ion battery, USB-C charge/download port with a CH340 chip). Nothing else has been tried.
+
+| Radio type | Will it work? | Why |
+|---|---|---|
+| **ATS25X1** | Yes (tested) | What the firmware is made for |
+| Another board with the same parts and pins as the ATS25X1 (ESP32, ILI9341 320x240 touch screen, Si4732, same knob and pin layout) | Probably, untested | Compare the pin table below first; if every pin matches it should run unchanged |
+| Similar ESP32 + ILI9341 + Si4732 boards with other pins | Possible after edits, untested | Change the pin numbers in `src/main.cpp` and the screen pins in `platformio.ini`, then build with PlatformIO |
+| **ATS Mini** (ESP32-S3, small ST7789 screen, no touch) | No | Different processor, screen and controls |
+| **ATS-20, ATS-50 and other Arduino or STM32 based ATS radios** | No | Different processors, the code will not build for them |
+| Radios without an SI4732 or SI4735 chip | No | The code talks directly to that chip |
+
+### What this firmware expects from the hardware
+| Part | ATS25X1 value (edit near the top of `src/main.cpp`) |
+|---|---|
+| Radio chip I2C | SDA 21, SCL 22, reset 12 |
+| Knob | A 17, B 16, push switch 33 |
+| Battery sense | GPIO 35 (divider 2.0, adjustable in MENU) |
+| Backlight | GPIO 14, active LOW (changeable in MENU) |
+| Audio mute | GPIO 27 (off by default) |
+| Screen | ILI9341 320x240, SPI MISO 19, MOSI 23, SCLK 18, CS 15, DC 2, RST 4 (set in `platformio.ini`) |
+| Touch | XPT2046, CS 5 |
+| Flash | 4 MB with the layout in `partitions_ats25x1.csv` |
+
+### Things that differ between boards
+- **Charging indicator:** the ATS25X1 has no usable charge signal, so the bolt is detected from a jump in battery voltage. A board with a real charge pin may need a different setting (MENU > ADVANCED > CHARGE SENSE).
+- **Backlight polarity, knob direction and knob steps:** all changeable in the menu if the screen stays dark or the knob feels backwards.
+- **Screen colours or orientation:** `SCREEN_ROTATION`, `INVERT_DISPLAY` and the RGB order flag in `platformio.ini`.
+- **SSB:** needs the Si4732/Si4735 patch, which the build includes automatically.
+- **Flash size and partitions:** a board with different flash or an app size that does not fit would need its own partition file.
+
+If you try another board, back up its stock firmware first. A wrong pin usually gives a black screen or "radio chip not found", not damage, and flashing your backup puts it back. Reports of other boards that work are welcome as issues.
+
+---
+
 ## 1. Install over the stock firmware (first time, USB cable)
 
 The stock firmware cannot load this firmware over WiFi, so the first install uses the USB-C cable. After that you never need the cable again (see section 2).
