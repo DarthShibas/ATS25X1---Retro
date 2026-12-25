@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.1"
+#define FW_VERSION "6.2"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -89,7 +89,8 @@
 static uint16_t C_BG, C_PANEL, C_KEY, C_KEY_HI, C_KEY_LO, C_BRASS, C_AMBER, C_AMBER_DK,
                 C_CREAM, C_DIAL, C_DIAL_SH, C_INK, C_RED, C_GREEN, C_DIM, C_WHITE;
 // order: BG PANEL KEY KEY_HI KEY_LO BRASS AMBER AMBER_DK CREAM DIAL DIAL_SH INK RED GREEN DIM
-#define NTHEMES 8
+#define NTHEMES 9
+#define THEME_DEFAULT 8                  // what a new or reset radio starts with; the same look as on the other radios
 static const uint8_t THEMES[NTHEMES][16][3] = {
   // 0 AMBER: dark walnut, glowing amber, brass
   {{22,15,10},{50,35,24},{78,56,38},{158,120,76},{18,12,8},{176,134,62},{255,176,0},{105,68,0},{238,220,176},{228,206,150},{196,172,114},{52,34,20},{212,48,32},{120,200,80},{120,100,76},{255,255,255}},
@@ -107,16 +108,18 @@ static const uint8_t THEMES[NTHEMES][16][3] = {
   {{10,6,26},{28,14,56},{58,22,96},{176,72,232},{8,4,18},{0,204,232},{255,64,206},{112,22,92},{220,230,255},{26,16,58},{12,6,32},{0,226,250},{255,50,92},{60,255,162},{124,104,176},{255,255,255}},
   // 7 ARCTIC: deep navy with ice blue
   {{8,16,30},{18,38,66},{36,64,102},{124,174,224},{6,12,22},{122,192,232},{156,224,255},{40,92,132},{226,241,253},{222,236,248},{160,184,208},{14,34,60},{222,62,62},{92,212,172},{100,132,164},{255,255,255}},
+  // 8 DEFAULT: black, white and blue, green and red only where they mean something
+  {{0,0,0},{24,27,33},{40,46,58},{104,116,136},{12,14,18},{64,136,240},{255,255,255},{72,84,104},{216,224,236},{16,18,24},{6,8,12},{216,224,236},{232,40,40},{40,196,80},{128,138,154},{255,255,255}},
 };
 // scope colours: dark -> mid -> bright, as indexes into the theme (6 = accent, 5 = brass, 12 = red, 8 = text, 0 = background)
-static const uint8_t SC_MID[NTHEMES] = {6, 6, 6, 12, 5, 12, 5, 5};
-static const uint8_t SC_HI[NTHEMES]  = {8, 8, 13, 6, 8, 6, 6, 8};
-static const char *THEME_NAMES[NTHEMES] = {"AMBER", "GREEN", "HALLOWEEN", "FRI 13", "SHIBA INU", "XMAS", "NEON", "ARCTIC"};
-static uint8_t theme = 0;
+static const uint8_t SC_MID[NTHEMES] = {6, 6, 6, 12, 5, 12, 5, 5, 5};
+static const uint8_t SC_HI[NTHEMES]  = {8, 8, 13, 6, 8, 6, 6, 8, 6};
+static const char *THEME_NAMES[NTHEMES] = {"AMBER", "GREEN", "HALLOWEEN", "FRI 13", "SHIBA INU", "XMAS", "NEON", "ARCTIC", "DEFAULT"};
+static uint8_t theme = THEME_DEFAULT;
 static void applyTheme(uint8_t t) {
   uint16_t *c[16] = {&C_BG, &C_PANEL, &C_KEY, &C_KEY_HI, &C_KEY_LO, &C_BRASS, &C_AMBER, &C_AMBER_DK,
                      &C_CREAM, &C_DIAL, &C_DIAL_SH, &C_INK, &C_RED, &C_GREEN, &C_DIM, &C_WHITE};
-  if (t >= NTHEMES) t = 0;
+  if (t >= NTHEMES) t = THEME_DEFAULT;
   for (int i = 0; i < 16; i++) *c[i] = RGB565(THEMES[t][i][0], THEMES[t][i][1], THEMES[t][i][2]);
 }
 
@@ -474,7 +477,7 @@ static void loadSettings() {
   bfoFlipL = prefs.getUChar("bfoL", 0);
   bfoFlipU = prefs.getUChar("bfoU", 0);
   batScale = prefs.getFloat("batK", 1.0f);
-  theme    = prefs.getUChar("theme", 0);
+  theme    = prefs.getUChar("theme", THEME_DEFAULT);
   dialStyle = prefs.getUChar("dial", 0);
   scSpeed  = prefs.getUChar("scsp", 1);
   anScan   = prefs.getUChar("ascan", 3);
@@ -544,7 +547,7 @@ static void loadSettings() {
   if (ssbBwIdx > 5) ssbBwIdx = 1;
   if (bright < 1 || bright > 10) bright = 8;
   if (batScale < 0.5f || batScale > 1.5f) batScale = 1.0f;
-  if (theme >= NTHEMES) theme = 0;
+  if (theme >= NTHEMES) theme = THEME_DEFAULT;
   if (dimIdx > 5) dimIdx = 3;
   if (attIdx > 6) attIdx = 0;
   if (stepHz == 0) stepHz = (mode == M_FM) ? 100000 : 1000;
@@ -1610,6 +1613,21 @@ static void drawWalker(TFT_eSPI &g, int x, int y, bool right, int frame, int sc,
       g.fillCircle(cx, cy2, sc, C_CREAM);
       break;
     }
+    case 8: {                                              // DEFAULT: a little radio with waves from its antenna
+      int ry = y + 6 * sc;
+      g.fillRect(cx + 4 * sc, y + 2 * sc, sc, 5 * sc, C_CREAM);
+      g.fillRoundRect(cx - 7 * sc, ry, 14 * sc, 10 * sc, sc, C_BRASS);
+      g.fillCircle(cx - 3 * sc, ry + 5 * sc, 3 * sc, C_BG);
+      g.fillRect(cx + 2 * sc, ry + 2 * sc, 4 * sc, 2 * sc, C_CREAM);
+      g.fillRect(cx + 2 * sc, ry + 6 * sc, 4 * sc, sc, C_BG);
+      g.fillCircle(cx + 4 * sc + sc / 2, y + 2 * sc, sc > 1 ? sc / 2 : 1, C_CREAM);
+      int r = (ph % 3) + 1;                                // the waves grow and start again
+      for (int k = 1; k <= r; k++) {
+        g.drawFastVLine(cx + (5 + 2 * k) * sc, y + (2 - k + 1) * sc, 2 * k * sc - sc, C_AMBER);
+        g.drawFastVLine(cx + (4 - 2 * k) * sc, y + (2 - k + 1) * sc, 2 * k * sc - sc, C_AMBER);
+      }
+      break;
+    }
     default: drawPuppy(g, x, y, right, frame, sc); break;
   }
 }
@@ -1660,6 +1678,7 @@ static void fxDrawOne(TFT_eSPI &g, const Fx &p) {
       break;
     }
     case 6: { uint16_t c = (p.ph & 1) ? C_BRASS : C_AMBER; g.drawFastHLine(x - 2, y, 5, c); g.drawFastVLine(x, y - 2, 5, c); g.drawPixel(x, y, C_CREAM); break; }
+    case 8: break;                                                     // DEFAULT: nothing falls, a calm screen
     default: {                                                         // 5 XMAS, 7 ARCTIC: snowflake
       uint16_t c = (theme == 5) ? (uint16_t)0xFFFF : C_CREAM;
       int r = p.sz ? 3 : 2;
@@ -2546,7 +2565,7 @@ button{background:#ffb000;border:0;padding:12px 28px;font-size:18px;font-weight:
 <script>
 var F=[['vol','Volume (0-30)','n',0,30],['bright','Screen brightness (1-10)','n',1,10],
 ['dim','Dim the screen after',['Off','15 sec','30 sec','1 min','2 min','5 min']],
-['theme','Theme',['Amber','Green','Halloween','FRI 13','Shiba Inu','Christmas','Neon','Arctic']],['dial','Dial style',['Retro','Graph (blood on FRI 13)','Signal trend']],
+['theme','Theme',['Amber','Green','Halloween','FRI 13','Shiba Inu','Christmas','Neon','Arctic','Default']],['dial','Dial style',['Retro','Graph (blood on FRI 13)','Signal trend']],
 ['scsp','Scope sweep speed',['Fine','Normal','Fast']],['ascan','Graph auto scan',['Off','Once per band','Every 30 s','Every 60 s','Live (non-stop)']],
 ['hwm','Hardware mute pin (try if sweeps chirp)',['Off','High = mute','Low = mute']],
 ['att','AGC / attenuator',['Auto','ATT 6','ATT 12','ATT 18','ATT 24','ATT 30','ATT 36']],
@@ -2902,7 +2921,7 @@ static void onSettingsSave() {
   if (needAuth()) return;
   int v;
   if (webSrv.hasArg("reset")) {                                    // defaults (stations, WiFi, calibration are kept)
-    bright = 8; dimIdx = 3; theme = 0; dialStyle = 0; scSpeed = 1; anScan = 3; hwMuteMode = 0; attIdx = 0; amBwIdx = 1; ssbBwIdx = 1; batScale = 1.0f;
+    bright = 8; dimIdx = 3; theme = THEME_DEFAULT; dialStyle = 0; scSpeed = 1; anScan = 3; hwMuteMode = 0; attIdx = 0; amBwIdx = 1; ssbBwIdx = 1; batScale = 1.0f;
     chgMode = 3; knobFlip = (ENC_FLIP_DEFAULT != 0); encDiv = ENC_STEPS_DEFAULT; blActiveHigh = (BL_ACTIVE_HIGH_DEFAULT != 0);
     bfoFlipL = false; bfoFlipU = false; clkAuto = 2; syncIdx = 0; saverIdx = 0; autoLoc = true; wifiPause = 0; seekLvl = 1; fmSnd = 0; alOn = 0; alH = 7; alM = 0; alP = 1; alD = 0; swGuide = 1; lowOff = 1; rdsQ = 1; unitsF = 1; tzIdx = 0; vol = 18; muted = false;
     applyTheme(theme); blSet(bright); applyGain(); applyVolume(); pollCharge();
