@@ -27,11 +27,13 @@ esptool.py --chip esp32 --port YOUR-PORT --baud 460800 read_flash 0 0x400000 ats
 The file must be exactly **4194304** bytes. Keep a copy somewhere safe.
 
 ### Step 2: Flash the new firmware
-Download **`ats25x1_full_install_vX.Y.bin`** from the [Releases page](../../releases) (latest version), then run:
+Download **`ats25x1_full_install_vX.Y.bin`** from the [Releases page](https://github.com/DarthShibas/ATS25X1---Retro/releases) (latest version), then run:
 ```
 esptool.py --chip esp32 --port YOUR-PORT --baud 460800 write_flash 0x0 ats25x1_full_install_vX.Y.bin
 ```
 Do not unplug the cable until it says "Hash of data verified" and the radio restarts by itself.
+
+*Newer versions of esptool also accept the dashed form* (`esptool --chip esp32 --port YOUR-PORT write-flash 0x0 file.bin`, `read-flash` for the backup). *If the radio does not start after flashing, restore your backup (see below) and use the PlatformIO method instead; the full install image is built automatically and has had less testing than the update file.*
 
 *No command line?* Chrome or Edge can flash it too: open <https://espressif.github.io/esptool-js/>, click **Connect**, choose the radio's port, set the flash address to `0x0`, pick the `ats25x1_full_install` file and click **Program**.
 
@@ -51,7 +53,7 @@ esptool.py --chip esp32 --port YOUR-PORT --baud 460800 write_flash 0x0 ats25x1_b
 
 ## 2. Updating later with the browser (no cable)
 
-Every new version appears on the [Releases page](../../releases) as **`ats25x1_update_vX.Y.bin`**. (GitHub builds it automatically each time the code changes.)
+Every new version appears on the [Releases page](https://github.com/DarthShibas/ATS25X1---Retro/releases) as **`ats25x1_update_vX.Y.bin`**. (GitHub builds it automatically each time the code changes.)
 
 1. On the radio: **MENU > WIFI** key (bottom of the menu) > **FIRMWARE UPDATE**.
 2. The screen shows the address to open.
