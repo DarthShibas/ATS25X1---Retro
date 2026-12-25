@@ -1,0 +1,29 @@
+name: Build firmware
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio
+      - run: pio run
+      - name: Publish the update file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -m1 '#define FW_VERSION' src/main.cpp | sed 's/.*"\(.*\)".*/\1/')
+          cp .pio/build/ats25x1/firmware.bin "ats25x1_update_v${VER}.bin"
+          gh release delete "v${VER}" -y --cleanup-tag || true
+          gh release create "v${VER}" "ats25x1_update_v${VER}.bin" --title "ATS25X1 Retro v${VER}" --notes "Upload this .bin on the radio: MENU > WIFI > FIRMWARE UPDATE." --target "${GITHUB_SHA}"

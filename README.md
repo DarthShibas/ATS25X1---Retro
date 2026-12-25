@@ -338,3 +338,6 @@ Flash your full backup, or the Harduino images:
 esptool.py --chip esp32 --port <PORT> write_flash 0x1000 bootloader.bin 0x8000 partitions.bin 0xe000 boot.bin 0x10000 firmware_ili9341.bin
 ```
 Do not use `--erase-all` (it would wipe the stock settings, license data and SPIFFS).
+
+## Getting the update file without building
+Every push to this repository builds the firmware on GitHub. Open the **Releases** page, download `ats25x1_update_vX.Y.bin` and upload it on the radio (MENU > WIFI > FIRMWARE UPDATE). No PlatformIO needed.
