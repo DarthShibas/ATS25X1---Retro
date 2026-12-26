@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.27
+- Remaining pops (power-on, and switching to FM / LW / MW): after each radio-chip power-up the library played the chip at its default full volume for about 10 ms before muting. That wait is now only 3 ms, and the radio tunes again after the chip has settled and before the sound fades in. The SSB patch loader keeps its normal wait.
+
 ## 6.26
 - Pop when recalling MEM stations (and when changing band, mode or typing a frequency): the sound is now muted before the chip is reconfigured and fades back in once it has settled.
 

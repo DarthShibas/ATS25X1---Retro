@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.26"
+#define FW_VERSION "6.27"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -719,11 +719,13 @@ static void loadSSB() {
 #if SSB_ENABLED
   toast("LOADING SSB PATCH...", 4000);
   serviceMain();
+  rx.setMaxDelayPowerUp(10);                       // the patch loader needs the normal wait
   rx.queryLibraryId();
   rx.patchPowerUp();
   delay(50);
   rx.downloadPatch(ssb_patch_content, (uint16_t)sizeof(ssb_patch_content));
   rx.setSSBConfig(ssbBwIdx, 1, 0, 1, 0, 1);
+  rx.setMaxDelayPowerUp(3);
   ssbLoaded = true;
   toastUntil = 0;
   dirty |= D_INFO;
@@ -798,6 +800,7 @@ static void applyMode() {                       // full (re)configuration of the
   resetRds();
   if (bootDone) {                               // bring the sound back softly once the chip has settled
     delay(90);
+    tuneRadio();                                // tune again now that the chip has settled (the power-up wait is short)
     rx.setAudioMute(false);
     uint8_t tv = chipVolume();
     for (int i = 1; i <= 4; i++) { rx.setVolume((uint8_t)((uint16_t)tv * i / 4)); delay(12); }
@@ -4201,6 +4204,7 @@ void setup() {
   tickCreate(200);
 
   Wire.begin(PIN_SDA, PIN_SCL);
+  rx.setMaxDelayPowerUp(3);                           // the library waits 10 ms at full default volume after every chip power-up; keep that window short
   int16_t addr = 0;
   for (int i = 0; i < 4 && addr == 0; i++) {          // detect at standard speed, with retries
     addr = rx.getDeviceI2CAddress(PIN_SI_RESET);
