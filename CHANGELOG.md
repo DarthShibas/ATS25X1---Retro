@@ -2,6 +2,11 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.12
+- Touch the big frequency on the main screen to type a frequency on a keypad.
+- MENU > TOOLS > PRESET SCAN: steps through your saved presets, 6 seconds each, until you touch the screen or turn the knob.
+- MENU > TOOLS > NIGHT DIM: lowers the screen brightness from 22:00 to 06:00.
+
 ## 6.11
 - WiFi transmit power is lowered during updates to reduce static from the speaker. If it is still there, try MENU > SYSTEM > HW MUTE PIN (HIGH, then LOW).
 

@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.11"
+#define FW_VERSION "6.12"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -240,7 +240,7 @@ static bool uiReady = false;      // main screen has been drawn at least once
 
 static uint8_t  bandIdx = 0, mode = M_FM, chipMode = CM_FM;
 static uint32_t fHz = 98100000UL, stepHz = 100000;
-static uint8_t  vol = 18, amBwIdx = 1, ssbBwIdx = 1, bright = 8;
+static uint8_t  vol = 18, amBwIdx = 1, ssbBwIdx = 1, bright = 8, nightDim = 0;
 static bool     muted = false, focusVol = false, ssbLoaded = false;
 static uint32_t focusAt = 0;                           // last time the knob was used while it controls volume
 static bool     bfoFlipL = false, bfoFlipU = false;
@@ -340,6 +340,7 @@ static void drawMem();
 static void drawMemHeader();
 static void drawMenu();
 static void drawMenuRow(uint8_t i);
+static uint8_t effBright();
 static void applyMode();
 static void tuneRadio();
 static void saveSettings();
@@ -484,6 +485,7 @@ static void loadSettings() {
   amBwIdx  = prefs.getUChar("amBw", 1);
   ssbBwIdx = prefs.getUChar("ssbBw", 1);
   bright   = prefs.getUChar("bri", 8);
+  nightDim = prefs.getUChar("ndim", 0) ? 1 : 0;
   bfoFlipL = prefs.getUChar("bfoL", 0);
   bfoFlipU = prefs.getUChar("bfoU", 0);
   batScale = prefs.getFloat("batK", 1.0f);
@@ -582,6 +584,7 @@ static void saveSettings() {
   prefs.putUChar("amBw", amBwIdx);
   prefs.putUChar("ssbBw", ssbBwIdx);
   prefs.putUChar("bri", bright);
+  prefs.putUChar("ndim", nightDim);
   prefs.putUChar("bfoL", bfoFlipL);
   prefs.putUChar("bfoU", bfoFlipU);
   prefs.putFloat("batK", batScale);
@@ -2083,6 +2086,18 @@ static void drawMem() {
   drawKey(110, 196, 100, 40, memStore ? "STORE" : "RECALL", nullptr, memStore);
   drawKey(218, 196, 100, 40, "BACK", nullptr, false);
 }
+static void recallMem(uint8_t slot) {                 // tune to a stored preset and redraw the main screen
+  bandIdx = mems[slot].band < NB ? mems[slot].band : 0;
+  mode = mems[slot].mode;
+  fHz = mems[slot].fHz;
+#if !SSB_ENABLED
+  if (mode >= M_LSB) mode = M_AM;
+#endif
+  stepHz = defaultStep();
+  applyMode();
+  markSave();
+  enterMain();
+}
 static void touchMem(uint16_t x, uint16_t y) {
   if (y >= 196) {
     if (x < 106) { memPage = (memPage + 1) % (MEM_SLOTS / 12); drawMem(); }
@@ -2101,20 +2116,98 @@ static void touchMem(uint16_t x, uint16_t y) {
         memMsgUntil = millis() + 1200;
         drawMem();
       } else if (mems[slot].used) {
-        bandIdx = mems[slot].band < NB ? mems[slot].band : 0;
-        mode = mems[slot].mode;
-        fHz = mems[slot].fHz;
-#if !SSB_ENABLED
-        if (mode >= M_LSB) mode = M_AM;
-#endif
-        stepHz = defaultStep();
-        applyMode();
-        markSave();
-        enterMain();
+        recallMem(slot);
       }
       return;
     }
   }
+}
+
+// ================================================================ PRESET SCAN (listen to each saved preset for a few seconds)
+static bool psOn = false;
+static uint8_t psSlot = 0;
+static uint32_t psAt = 0, psAct = 0;
+#define PS_DWELL_MS 6000UL
+static void presetScanStart() {
+  int n = 0;
+  for (int k = 0; k < MEM_SLOTS; k++) if (mems[k].used) n++;
+  if (n < 2) { toast("STORE 2+ PRESETS FIRST", 2500); return; }
+  psOn = true; psSlot = MEM_SLOTS - 1; psAct = lastActivity; psAt = millis();
+}
+static void presetScanService(uint32_t now) {
+  if (!psOn) return;
+  if (lastActivity != psAct || screen != SCR_MAIN) { psOn = false; if (screen == SCR_MAIN) toast("PRESET SCAN STOPPED", 1500); return; }
+  if ((int32_t)(now - psAt) < 0) return;
+  for (int i = 1; i <= MEM_SLOTS; i++) {
+    uint8_t s = (uint8_t)((psSlot + i) % MEM_SLOTS);
+    if (mems[s].used) { psSlot = s; recallMem(s); break; }
+  }
+  psAt = millis() + PS_DWELL_MS;
+}
+
+// ================================================================ FREQUENCY KEYPAD (touch the big frequency)
+static bool tuneTyped(const char *s) {
+  if (!s[0]) return false;
+  double v = atof(s), hz;
+  if (strchr(s, '.')) hz = v * 1e6;                                   // with a dot: MHz
+  else if (mode == M_FM && v >= 640 && v <= 1080) hz = v * 1e5;       // FM, no dot: 995 = 99.5 MHz
+  else hz = v * 1e3;                                                  // otherwise kHz
+  uint32_t h = (uint32_t)(hz + 0.5);
+  uint8_t nm;
+  if (h >= bands[BAND_FM].minHz && h <= bands[BAND_FM].maxHz) { nm = M_FM; h = (h + 5000UL) / 10000UL * 10000UL; }
+  else if (h >= 150000UL && h <= 30000000UL) { nm = (mode == M_FM) ? M_AM : mode; h = (h + 500UL) / 1000UL * 1000UL; }
+  else return false;
+  bandIdx = bandForFreq(h, nm);
+  mode = nm;
+  fHz = h;
+  stepHz = defaultStep();
+  applyMode();
+  markSave();
+  return true;
+}
+static void keypadField(const char *buf, bool bad) {
+  tft.fillRect(0, 24, 320, 24, C_BG);
+  tft.drawRect(2, 24, 316, 24, bad ? C_RED : C_BRASS);
+  char s[24]; snprintf(s, sizeof s, "%s_", buf);
+  txt(s, 8, 36, 2, bad ? C_RED : C_CREAM, C_BG, ML_DATUM);
+}
+static void freqKeypad() {
+  static const char *KEYS[12] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "CLR"};
+  char buf[12] = "";
+  tft.fillScreen(C_BG);
+  tft.fillRect(0, 0, 320, 20, C_PANEL);
+  tft.drawFastHLine(0, 20, 320, C_BRASS);
+  txt("TYPE A FREQUENCY", 8, 10, 2, C_AMBER, C_PANEL, ML_DATUM);
+  keypadField(buf, false);
+  txt("DOT = MHZ   NO DOT: FM = 0.1 MHZ, AM/SW = KHZ", 160, 55, 1, C_DIM, C_BG, MC_DATUM, 316);
+  for (int i = 0; i < 12; i++) drawKey(6 + (i % 3) * 70, 62 + (i / 3) * 37, 66, 34, KEYS[i], nullptr, false);
+  drawKey(226, 62, 92, 50, "GO", nullptr, true);
+  drawKey(226, 116, 92, 50, "DEL", nullptr, false);
+  drawKey(226, 170, 92, 50, "CANCEL", nullptr, false);
+  uint32_t t0 = millis();
+  bool done = false;
+  while (!done && (uint32_t)(millis() - t0) < 120000UL) {
+    uint16_t x, y;
+    if (!tft.getTouch(&x, &y, 500)) { delay(15); continue; }
+    t0 = millis();
+    uint32_t t1 = millis();
+    while ((uint32_t)(millis() - t1) < 700 && tft.getTouch(&x, &y, 500)) delay(10);        // wait for the finger to lift
+    size_t n = strlen(buf);
+    if (x >= 226) {
+      if (y >= 170) done = true;                                                           // cancel
+      else if (y >= 116) { if (n) { buf[n - 1] = 0; keypadField(buf, false); } }
+      else if (y >= 62) { if (tuneTyped(buf)) done = true; else keypadField(buf, true); }
+    } else if (y >= 62 && x >= 6 && x < 216) {
+      int r = (y - 62) / 37, c = (x - 6) / 70;
+      if (r > 3 || c > 2) continue;
+      const char *k = KEYS[r * 3 + c];
+      if (!strcmp(k, "CLR")) buf[0] = 0;
+      else if (n < sizeof buf - 1 && !(k[0] == '.' && strchr(buf, '.'))) { buf[n] = k[0]; buf[n + 1] = 0; }
+      keypadField(buf, false);
+    }
+  }
+  lastActivity = millis();
+  enterMain();
 }
 
 static bool memSlotHit(uint16_t x, uint16_t y) {
@@ -2175,12 +2268,12 @@ static void runCalibration() {
 }
 static const char *MENU_LABELS[MROWS] = {
   "BRIGHTNESS", "DIM SCREEN", "SLEEP TIMER", "THEME", "DIAL STYLE",
-  "FILTER BW", "AGC / ATT", "BATTERY CAL", "CHARGE SENSE", "",
+  "FILTER BW", "AGC / ATT", "BATTERY CAL", "CHARGE SENSE", "NIGHT DIM",
   "KNOB DIR", "KNOB STEPS", "BL POLARITY", "BFO LSB DIR", "BFO USB DIR",
   "CLOCK SYNC", "SYNC NOW", "TEMP UNITS", "TIME ZONE", "TOUCH CAL",
   "SCOPE SPEED", "GRAPH SCAN", "HW MUTE PIN", "SYNC EVERY", "SCREENSAVER",
   "", "WIFI CHANGE", "", "WEB PASSWORD", "WEB ADDRESS", "RDS ACCURACY", "", "AUTO LOCATION", "SEEK LEVEL", "FM SOUND", "", "", "BROWSER UPDATE", "SYSTEM INFO",
-  "", "", "", "", "", "", "SEEK SCAN", "SW GUIDE", ""};
+  "", "", "", "", "", "", "SEEK SCAN", "SW GUIDE", "PRESET SCAN"};
 static const uint8_t ENC_DIVS[3] = {2, 4, 8};
 static const char *CHG_NAMES[4] = {"OFF", "HIGH", "LOW", "AUTO"};
 static const char *SC_SPEED_NAMES[3] = {"FINE", "NORMAL", "FAST"};
@@ -2192,7 +2285,7 @@ static const uint8_t MENU_ORDER[MPAGES_ALL * MPAGE_ROWS] = {
   0, 1, 3, 4, 255,         // page 1  DISPLAY (+ the SYSTEM key centred under the rows)
   5, 6, 33, 34, 30,        // page 2  RADIO
   15, 23, 16, 17, 18,      // page 3  CLOCK
-  45, 46, 255, 255, 255,   // page 4  TOOLS
+  45, 47, 46, 9, 255,      // page 4  TOOLS
   2, 22, 10, 19, 24,       // page 5  SYSTEM
   12, 13, 14, 7, 8,        // page 6  ADVANCED
   26, 37, 28, 255, 255};   // WIFI sub-menu: wifi change, browser update, web password
@@ -2214,6 +2307,8 @@ static void drawMenuRow(uint8_t id) {
     case 37: menuWide(y, "START", false); return;
     case 38: menuWide(y, "OPEN", false); return;
     case 45: menuWide(y, "RUN", false); return;
+    case 47: menuWide(y, psOn ? "STOP" : "RUN", psOn); return;
+    case 9: menuWide(y, nightDim ? "ON" : "OFF", nightDim); return;
     case 46: menuWide(y, swGuide ? "ON" : "OFF", swGuide); return;
     case 17: menuWide(y, unitsF ? "FAHRENHEIT" : "CELSIUS", false); return;
     case 19: menuWide(y, "RUN", false); return;
@@ -2418,6 +2513,8 @@ static void touchMenu(uint16_t x, uint16_t y) {
       case 38: if (!wide) return; screen = SCR_INFO; infoDraw(true); return;
       case 45: if (!wide) return; saveSettings(); enterMain(); seekScanStore(); return;
       case 46: if (!wide) return; swGuide ^= 1; dirty |= D_INFO; break;
+      case 47: if (!wide) return; if (psOn) { psOn = false; break; } saveSettings(); enterMain(); presetScanStart(); return;
+      case 9: if (!wide) return; nightDim ^= 1; blSet(effBright()); break;
       case 26: if (!wide) return; startKb(); return;
       default: return;
     }
@@ -2916,7 +3013,7 @@ static void onSettingsSave() {
   if (needAuth()) return;
   int v;
   if (webSrv.hasArg("reset")) {                                    // defaults (stations, WiFi, calibration are kept)
-    bright = 8; dimIdx = 3; theme = THEME_DEFAULT; dialStyle = 0; scSpeed = 1; anScan = 3; hwMuteMode = 0; attIdx = 0; amBwIdx = 1; ssbBwIdx = 1; batScale = 1.0f;
+    bright = 8; nightDim = 0; dimIdx = 3; theme = THEME_DEFAULT; dialStyle = 0; scSpeed = 1; anScan = 3; hwMuteMode = 0; attIdx = 0; amBwIdx = 1; ssbBwIdx = 1; batScale = 1.0f;
     chgMode = 3; knobFlip = (ENC_FLIP_DEFAULT != 0); encDiv = ENC_STEPS_DEFAULT; blActiveHigh = (BL_ACTIVE_HIGH_DEFAULT != 0);
     bfoFlipL = false; bfoFlipU = false; clkAuto = 2; syncIdx = 0; saverIdx = 0; autoLoc = true; seekLvl = 1; fmSnd = 0; swGuide = 1; rdsQ = 1; unitsF = 1; tzIdx = 0; vol = 18; muted = false;
     applyTheme(theme); blSet(bright); applyGain(); applyVolume(); pollCharge();
@@ -3351,10 +3448,16 @@ static void touchScope(uint16_t x, uint16_t y) {
 }
 
 // ================================================================ DIMMING + SLEEP
+static uint8_t effBright() {                      // screen level, lowered at night when NIGHT DIM is on (22:00 - 06:00 by the clock)
+  if (!nightDim) return bright;
+  int m = clockMinutes();
+  if (m >= 0 && (m >= 22 * 60 || m < 6 * 60) && bright > 2) return 2;
+  return bright;
+}
 static bool wake() {                              // call on any user input; true if the screen was dimmed or the screensaver ran
   if (saverActive) { saverStop(); return true; }
   lastActivity = millis();
-  if (dimmed) { dimmed = false; blSet(bright); return true; }
+  if (dimmed) { dimmed = false; blSet(effBright()); return true; }
   return false;
 }
 static void goToSleep() {                           // deep sleep: wake by pressing the knob
@@ -3985,6 +4088,7 @@ static void onTouchMain(uint16_t x, uint16_t y) {
     if (x <= 38) { seekOrFast(false); return; }
     if (x >= 282) { seekOrFast(true); return; }
   }
+  if (y >= 26 && y <= 74 && x > 38 && x < 282) { freqKeypad(); return; }
   if (y >= 124 && y <= 174 && x >= 10 && x < 310) { if (dialStyle < 2) tuneFromDial(x); return; }
   if (y >= 176 && y <= 194) { enterScope(); return; }
   if (y >= 196) {
@@ -4289,6 +4393,9 @@ void loop() {
   if (!saverActive && saverIdx && syState == SY_IDLE && screen != SCR_SCOPE && screen != SCR_UPDATE && screen != SCR_KB &&
       (uint32_t)(millis() - lastActivity) > (uint32_t)SAVER_MINS[saverIdx] * 60000UL) saverStart();
   if (syState != SY_IDLE) clockSyncService(now);
+  presetScanService(now);
+  { static uint32_t tNight = 0;
+    if (nightDim && (int32_t)(now - tNight) > 30000 && !dimmed && !saverActive && screen != SCR_UPDATE && screen != SCR_SCOPE) { tNight = now; blSet(effBright()); } }
   if (batWarnEvent) {                                          // low-battery message
     toast(batWarnEvent == 2 ? "BATTERY CRITICAL - CHARGE NOW" : "LOW BATTERY - CHARGE SOON", 5000, true);
     batWarnEvent = 0;

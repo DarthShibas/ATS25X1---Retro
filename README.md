@@ -134,6 +134,9 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 
 - **MENU:** touch the **MENU** key. Pages: DISPLAY, RADIO, CLOCK, TOOLS, SYSTEM, ADVANCED (plus the WIFI menu). Leaving the menu always returns to page 1 next time.
 - **SYSTEM key (bottom of menu page 1):** system information (version, memory, battery, time left, WiFi) and the **RDS TEST** screen, which shows the raw RDS data the chip receives. If RDS looks wrong, film that screen and attach it to an issue.
+- **Type a frequency:** touch the big frequency on the main screen. Type it with a dot for MHz (`99.5`, `9.65`). Without a dot, FM takes tenths of a MHz (`995`) and AM/SW takes kHz (`9650`). GO tunes, CANCEL leaves.
+- **PRESET SCAN (MENU > TOOLS):** plays each saved preset for 6 seconds in turn. Touch the screen or turn the knob to stop on the one you like.
+- **NIGHT DIM (MENU > TOOLS):** keeps the screen dim between 22:00 and 06:00 (needs the clock to be set).
 - **Charging:** the green bolt next to the battery means USB power is detected (it watches the battery voltage, because this board has no charge signal pin).
 
 ## Troubleshooting
