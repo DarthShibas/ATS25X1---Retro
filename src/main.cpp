@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.32"
+#define FW_VERSION "6.33"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -4113,6 +4113,10 @@ static uint8_t touchPoll(uint16_t &x, uint16_t &y) {   // 0 nothing, 1 new press
 static void onLongPress(uint16_t x, uint16_t y) {
   if (screen == SCR_MAIN) {
     if (y >= 24 && y <= 122 && x >= 40 && x <= 282) quickStore();
+    else if (y >= 124 && y <= 174 && x >= 10 && x < 310 && dialStyle == 1 && !bgActive && syState == SY_IDLE && dialOk) {   // long-press the graph: scan this band again now
+      bgStart();
+      toast("SCANNING BAND...", 1500);
+    }
   } else if (screen == SCR_MEM) {
     memLongPress(x, y);
   }

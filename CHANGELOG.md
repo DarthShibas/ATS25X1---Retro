@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.33
+- Long-press the band graph (the dial in GRAPH style) to scan the band again right away. It is silent while it sweeps and returns to your station.
+
 ## 6.32
 - The shortwave broadcast bands are now named SW (49m SW, 31m SW and so on) instead of BC. Saved frequencies for each band are kept.
 

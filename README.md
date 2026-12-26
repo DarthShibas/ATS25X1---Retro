@@ -138,6 +138,8 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 - **PRESET SCAN (MENU > RADIO):** plays each saved preset for 6 seconds in turn. Touch the screen or turn the knob to stop on the one you like.
 - **NIGHT DIM (MENU > SETTINGS):** keeps the screen dim between 22:00 and 06:00 (needs the clock to be set).
 - **Touch calibration:** hold the knob pressed while switching the radio on.
+- **Scan the band again:** in GRAPH dial style, long-press the graph. It sweeps the band silently and returns to your station.
+- **BFO fine tune (LSB/USB):** press the knob until the top bar shows B+0, then turn the knob (10 Hz steps). Tap the readout to reset it.
 - **Charging:** the green bolt next to the battery means USB power is detected (it watches the battery voltage, because this board has no charge signal pin).
 
 ## Troubleshooting
