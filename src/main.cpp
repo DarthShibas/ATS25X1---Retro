@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.27"
+#define FW_VERSION "6.28"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -771,6 +771,7 @@ static void applyFmSound() { autoMonoForced = false; amLo = amHi = 0; if (mode =
 static bool bootDone = false;                   // false while setup() runs: it fades the sound in itself
 static void applyMode() {                       // full (re)configuration of the chip
   rx.setAudioMute(true); rx.setVolume(0);       // silent first: the library restores this volume after every chip power-up, so no pop
+  if (bootDone) delay(40);                      // the chip fades its volume down over a few ms: let that finish before it can be powered down (FM is loud)
   const Band &b = bands[bandIdx];
   uint16_t minK = (uint16_t)(b.minHz / 1000UL), maxK = (uint16_t)(b.maxHz / 1000UL);
   uint16_t curK = (uint16_t)(fHz / 1000UL);

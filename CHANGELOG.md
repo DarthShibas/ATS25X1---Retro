@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.28
+- Pop when selecting FM, or leaving FM for MW / LW: the chip lowers its volume gradually, and it was powered down before that finished, which cuts a loud FM signal off abruptly. The radio now waits for the mute to finish first.
+
 ## 6.27
 - Remaining pops (power-on, and switching to FM / LW / MW): after each radio-chip power-up the library played the chip at its default full volume for about 10 ms before muting. That wait is now only 3 ms, and the radio tunes again after the chip has settled and before the sound fades in. The SSB patch loader keeps its normal wait.
 
