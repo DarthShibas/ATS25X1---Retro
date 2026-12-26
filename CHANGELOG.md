@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.23
+- FW UPDATE no longer drops your WiFi: if the radio is already connected it uses that connection and stays connected afterwards; if not, it joins, checks, and the normal background connection comes back by itself.
+
 ## 6.22
 - SYSTEM screen no longer flickers: a row is redrawn only when its text changes. The charge-pin millivolt number is gone from the battery row.
 

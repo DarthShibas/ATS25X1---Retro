@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.22"
+#define FW_VERSION "6.23"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -3515,10 +3515,12 @@ static void ghUpdate() {
   uiSpritesFree();
   if (bgActive) bgStop(true);
   if (webOn) { webSrv.close(); MDNS.end(); webOn = false; }
+  bool keepWifi = (WiFi.status() == WL_CONNECTED) && syState == SY_IDLE;      // already on the home WiFi: use that link and leave it connected
   syState = SY_IDLE;
-  WiFi.disconnect(true); WiFi.mode(WIFI_OFF); wifiUp = false;
-  auto finish = [&]() { wifiOff(); audioSweepMute(false); uiSpritesBack(); lastActivity = millis(); };
+  if (!keepWifi) { WiFi.disconnect(true); WiFi.mode(WIFI_OFF); wifiUp = false; }
+  auto finish = [&]() { if (!keepWifi) wifiOff(); syncNextAt = millis() + 1500; audioSweepMute(false); uiSpritesBack(); lastActivity = millis(); };
   String ss = prefs.getString("wssid", ""), pp = prefs.getString("wpass", "");
+  if (!keepWifi) {
   if (!ss.length()) {
     ghScreen("NO HOME WIFI SAVED", "MENU > WIFI > WIFI CHANGE", "save your WiFi first", C_RED);
     ghKeys("BACK", nullptr, 60000); finish(); return;
@@ -3527,11 +3529,12 @@ static void ghUpdate() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.begin(ss.c_str(), pp.c_str());
-  WiFi.setTxPower(WIFI_POWER_11dBm);
+  WiFi.setTxPower(WIFI_POWER_19_5dBm);
   { uint32_t t0 = millis(); while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(100); }
   if (WiFi.status() != WL_CONNECTED) {
     ghScreen("WIFI NOT CONNECTED", ss.c_str(), "check the password or the router", C_RED);
     ghKeys("BACK", nullptr, 60000); finish(); return;
+  }
   }
   if (ESP.getMaxAllocHeap() < 50000) {
     ghScreen("NOT ENOUGH MEMORY", "restart the radio and try again", nullptr, C_RED);
