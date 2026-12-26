@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.18
+- The MIKA fox no longer has purple corners (the see-through colour was being drawn on the screensaver).
+
 ## 6.17
 - Charging bolt: a small battery voltage step right after the radio itself changes its load (WiFi on or off, screen brightness, volume) is no longer taken for a charger, which was making the bolt appear when nothing was plugged in.
 - New WiFi symbol (a dot with three arcs). A red slash means WiFi is on but not connected; the symbol is hidden while WiFi is off between syncs.
