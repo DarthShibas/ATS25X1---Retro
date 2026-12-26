@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.25
+- Power-on pop: the video showed two pops about 0.3 seconds apart. The radio chip was being powered up, then powered down and up again by the library. It is now powered up once, and changing FM stations or presets no longer power-cycles it either. The hardware mute pin option did nothing on this board and is removed.
+
 ## 6.24
 - TIME LEFT shows an estimate right away (starts from a typical battery and learns, remembered between restarts) instead of "MEASURING" until three battery steps had passed.
 - Boot: the display starts with the backlight off and the light fades up over the boot screen. A sudden full-power backlight at power-on can make the speaker thump.

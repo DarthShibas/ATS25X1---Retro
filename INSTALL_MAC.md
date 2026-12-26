@@ -208,7 +208,7 @@ In **MENU** you can set a **sleep timer** (15, 30, 60 or 90 minutes). When time 
 | `Failed to connect to ESP32` | Unplug and replug, make sure the power switch is ON, try again. If it still fails, send me the full message |
 | Screen stays black but you hear the radio | Open `src/main.cpp`, change `BL_ACTIVE_HIGH 1` to `0`, run Part 4 step 14 and Part 7 again |
 | Colors look wrong, upside down, or the touch is off | See the README table (one-line fixes) |
-| No sound | On the update web page (Part 9) set **HW MUTE PIN** and try HIGH, then LOW |
+| No sound | Check the volume and that the radio is not muted (long-press the knob) |
 | Radio chip dropouts or SSB fails to load | Set `I2C_FAST_MODE 0` in `src/main.cpp`, rebuild and upload |
 
 To change a setting in `src/main.cpp`: open the file with **TextEdit** (right-click > Open With), change the number, save, then repeat Part 4 step 14 and Part 7.

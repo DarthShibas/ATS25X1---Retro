@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.24"
+#define FW_VERSION "6.25"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -80,7 +80,6 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define PIN_ENC_SW     33
 #define PIN_BAT        35
 #define PIN_BL         14
-#define PIN_AUDIO_MUTE 27
 #define PIN_CHG        36           // charge-sense input (the stock firmware's "battery charge" pin)
 
 // ---- behaviour switches ----
@@ -330,7 +329,6 @@ static uint32_t syncNextAt = 8000;
 static bool     toastWarn = false;
 static char     syInfo[64] = "no sync yet";
 static int      wxErr = 0;
-static uint8_t  hwMuteMode = 0;                         // optional external mute pin (GPIO27): 0 off, 1 HIGH = mute, 2 LOW = mute
 static uint8_t  anScan = 3;                             // graph auto scan: 0 off, 1 once per band, 2 every 30 s, 3 every 60 s, 4 non-stop
 static uint8_t  scSpeed = 1;                           // scope sweep: 0 fine, 1 normal, 2 fast
 
@@ -516,7 +514,6 @@ static void loadSettings() {
   dialStyle = prefs.getUChar("dial", 0);
   scSpeed  = prefs.getUChar("scsp", 1);
   anScan   = prefs.getUChar("ascan", 3);
-  hwMuteMode = prefs.getUChar("hwm", 0);
   blActiveHigh = prefs.getUChar("blhi", BL_ACTIVE_HIGH_DEFAULT) != 0;
   knobFlip = prefs.getUChar("kflip", ENC_FLIP_DEFAULT) != 0;
   encDiv   = prefs.getUChar("encd", ENC_STEPS_DEFAULT);
@@ -562,7 +559,6 @@ static void loadSettings() {
   if (dialStyle == 2) dialStyle = 3;                                 // the old audio-spectrum style is gone: use the waveform
   if (scSpeed > 2) scSpeed = 1;
   if (anScan > 4) anScan = 3;
-  if (hwMuteMode > 2) hwMuteMode = 0;
   if (encDiv != 2 && encDiv != 4 && encDiv != 8) encDiv = ENC_STEPS_DEFAULT;
   if (chgMode > 3) chgMode = 3;
   if (tzIdx > 4) tzIdx = 0;
@@ -588,7 +584,6 @@ static void saveSettings() {
   prefs.putUChar("dial", dialStyle);
   prefs.putUChar("scsp", scSpeed);
   prefs.putUChar("ascan", anScan);
-  prefs.putUChar("hwm", hwMuteMode);
   prefs.putUChar("blhi", blActiveHigh ? 1 : 0);
   prefs.putUChar("kflip", knobFlip ? 1 : 0);
   prefs.putUChar("encd", encDiv);
@@ -752,16 +747,10 @@ static uint8_t chipVolume() {                    // screen volume 0-30 -> chip v
   if (muted || vol == 0) return 0;
   return (uint8_t)(VOL_CHIP_MIN + ((uint32_t)(vol - 1) * (63 - VOL_CHIP_MIN) + (VOL_MAX - 1) / 2) / (VOL_MAX - 1));
 }
-static void hwMute(bool on) {                      // external mute circuit on GPIO27, if your board needs it
-  if (!hwMuteMode) return;
-  pinMode(PIN_AUDIO_MUTE, OUTPUT);
-  bool level = (hwMuteMode == 1) ? on : !on;        // mode 1: HIGH mutes; mode 2: LOW mutes
-  digitalWrite(PIN_AUDIO_MUTE, level ? HIGH : LOW);
-}
 static void audioSweepMute(bool on) {
   batLoadEvent();              // total silence while sweeping: hard mute inside the chip + volume 0 + mute pin
-  if (on) { rx.setAudioMute(true); rx.setVolume(0); hwMute(true); }
-  else    { hwMute(false); rx.setAudioMute(false); rx.setVolume(chipVolume()); }
+  if (on) { rx.setAudioMute(true); rx.setVolume(0); }
+  else    { rx.setAudioMute(false); rx.setVolume(chipVolume()); }
 }
 static void applyGain() {                       // AGC automatic, or a fixed attenuation step
   if (attIdx == 0) {
@@ -784,7 +773,8 @@ static void applyMode() {                       // full (re)configuration of the
   uint16_t stK = (uint16_t)(stepHz / 1000UL);
   if (stK == 0) stK = 1;
   if (mode == M_FM) {
-    rx.setFM((uint16_t)(b.minHz / 10000UL), (uint16_t)(b.maxHz / 10000UL), (uint16_t)(fHz / 10000UL), (uint16_t)(stepHz / 10000UL));
+    if (chipMode == CM_FM) rx.setFrequency((uint16_t)(fHz / 10000UL));     // chip is already in FM: no power-down / power-up, so no pop
+    else rx.setFM((uint16_t)(b.minHz / 10000UL), (uint16_t)(b.maxHz / 10000UL), (uint16_t)(fHz / 10000UL), (uint16_t)(stepHz / 10000UL));
     { static const uint8_t RE[3] = {2, 1, 0}; rx.setRdsConfig(1, RE[rdsQ], RE[rdsQ], RE[rdsQ], RE[rdsQ]); }   // how many corrected bit errors a block may have
     rx.setFifoCount(1);
     applyFmSound();
@@ -2601,7 +2591,7 @@ var F=[['vol','Volume (0-30)','n',0,30],['bright','Screen brightness (1-10)','n'
 ['dim','Dim the screen after',['Off','15 sec','30 sec','1 min','2 min','5 min']],
 ['theme','Theme',['Autumn','Spring','Halloween','FRI 13','Shiba Inu','Holidays','Neon','Winter','Default','Summer','Sunset','Night Red','Night Green']],['dial','Dial style',['Classic','Graph (blood on FRI 13)','Signal trend']],
 ['scsp','Scope sweep speed',['Fine','Normal','Fast']],['ascan','Graph auto scan',['Off','Once per band','Every 30 s','Every 60 s','Live (non-stop)']],
-['hwm','Hardware mute pin (try if sweeps chirp)',['Off','High = mute','Low = mute']],
+
 ['att','AGC / attenuator',['Auto','ATT 6','ATT 12','ATT 18','ATT 24','ATT 30','ATT 36']],
 ['amBw','AM filter bandwidth',['6.0k','4.0k','3.0k','2.0k','1.0k','1.8k','2.5k']],['ssbBw','SSB filter bandwidth',['1.2k','2.2k','3.0k','4.0k','0.5k','1.0k']],
 ['kflip','Knob direction',['Normal','Flipped']],['encd','Knob pulses per click',[[2,'2'],[4,'4'],[8,'8']]],
@@ -2925,9 +2915,9 @@ static void onSettingsGet() {
   char j[2200];
   snprintf(j, sizeof j,
     "{\"vol\":%u,\"bright\":%u,\"dim\":%u,\"theme\":%u,\"dial\":%u,\"att\":%u,\"amBw\":%u,\"ssbBw\":%u,\"batK\":%d,"
-    "\"chg\":%u,\"kflip\":%u,\"encd\":%u,\"blhi\":%u,\"bfoL\":%u,\"bfoU\":%u,\"clka\":%u,\"unitf\":%u,\"tz\":%u,\"scsp\":%u,\"ascan\":%u,\"hwm\":%u,\"syncm\":%u,\"saver\":%u,\"aloc\":%u,\"rdsq\":%u,\"seekl\":%u,\"fmsnd\":%u,\"swg\":%u,\"time\":\"%s\",\"tsrc\":\"%s\",\"sync\":\"%s\",\"wx\":\"%s\"}",
+    "\"chg\":%u,\"kflip\":%u,\"encd\":%u,\"blhi\":%u,\"bfoL\":%u,\"bfoU\":%u,\"clka\":%u,\"unitf\":%u,\"tz\":%u,\"scsp\":%u,\"ascan\":%u,\"syncm\":%u,\"saver\":%u,\"aloc\":%u,\"rdsq\":%u,\"seekl\":%u,\"fmsnd\":%u,\"swg\":%u,\"time\":\"%s\",\"tsrc\":\"%s\",\"sync\":\"%s\",\"wx\":\"%s\"}",
     vol, bright, dimIdx, theme, (dialStyle == 3 ? 2 : dialStyle), attIdx, amBwIdx, ssbBwIdx, (int)lroundf(batScale * 100.0f),
-    chgMode, knobFlip ? 1 : 0, encDiv, blActiveHigh ? 1 : 0, bfoFlipL ? 1 : 0, bfoFlipU ? 1 : 0, clkAuto, unitsF, tzIdx, scSpeed, anScan, hwMuteMode, syncIdx, saverIdx, autoLoc ? 1 : 0, rdsQ, seekLvl, fmSnd, swGuide, tb, tsrc, syInfo, wxs);
+    chgMode, knobFlip ? 1 : 0, encDiv, blActiveHigh ? 1 : 0, bfoFlipL ? 1 : 0, bfoFlipU ? 1 : 0, clkAuto, unitsF, tzIdx, scSpeed, anScan, syncIdx, saverIdx, autoLoc ? 1 : 0, rdsQ, seekLvl, fmSnd, swGuide, tb, tsrc, syInfo, wxs);
   webSrv.send(200, "application/json", j);
 }
 static bool argInt(const char *k, int lo, int hi, int &out) {
@@ -2941,7 +2931,7 @@ static void onSettingsSave() {
   if (needAuth()) return;
   int v;
   if (webSrv.hasArg("reset")) {                                    // defaults (stations, WiFi, calibration are kept)
-    bright = 8; nightDim = 0; dimIdx = 3; theme = THEME_DEFAULT; dialStyle = 0; scSpeed = 1; anScan = 3; hwMuteMode = 0; attIdx = 0; amBwIdx = 1; ssbBwIdx = 1; batScale = 1.0f;
+    bright = 8; nightDim = 0; dimIdx = 3; theme = THEME_DEFAULT; dialStyle = 0; scSpeed = 1; anScan = 3; attIdx = 0; amBwIdx = 1; ssbBwIdx = 1; batScale = 1.0f;
     chgMode = 3; knobFlip = (ENC_FLIP_DEFAULT != 0); encDiv = ENC_STEPS_DEFAULT; blActiveHigh = (BL_ACTIVE_HIGH_DEFAULT != 0);
     bfoFlipL = false; bfoFlipU = false; clkAuto = 2; saverIdx = 0; autoLoc = true; seekLvl = 1; fmSnd = 0; swGuide = 1; rdsQ = 1; unitsF = 1; tzIdx = 0; vol = 18; muted = false;
     applyTheme(theme); blSet(bright); applyGain(); applyVolume(); pollCharge();
@@ -2957,7 +2947,6 @@ static void onSettingsSave() {
   if (argInt("dial", 0, 2, v))        { dialStyle = (uint8_t)(v == 2 ? 3 : v); }
   if (argInt("scsp", 0, 2, v))        scSpeed = (uint8_t)v;
   if (argInt("ascan", 0, 4, v))       { anScan = (uint8_t)v; bgNext = millis() + 2000; }
-  if (argInt("hwm", 0, 2, v))         { hwMuteMode = (uint8_t)v; hwMute(false); }
   if (argInt("att", 0, 6, v))         { attIdx = (uint8_t)v; applyGain(); }
   if (argInt("amBw", 0, 6, v))        { amBwIdx = (uint8_t)v; if (mode == M_AM) rx.setBandwidth(amBwIdx, 1); }
   if (argInt("ssbBw", 0, 5, v))       {
@@ -4171,11 +4160,10 @@ void setup() {
   analogSetPinAttenuation(PIN_CHG, ADC_11db);
 
   prefs.begin("ats25x1", false);
-  { static const char *OLD[] = {"aueng", "aueng2", "aupin", "aupin2", "chg", "cities", "cities2"};   // settings of older firmware versions that are no longer used
+  { static const char *OLD[] = {"aueng", "aueng2", "aupin", "aupin2", "chg", "cities", "cities2", "hwm"};   // settings of older firmware versions that are no longer used
     for (uint8_t i = 0; i < sizeof OLD / sizeof OLD[0]; i++) prefs.remove(OLD[i]); }
   crashGuard();
   loadSettings();
-  if (hwMuteMode) hwMute(false);
   applyTheme(theme);
   setenv("TZ", TZ_STR[tzIdx], 1);
   tzset();
@@ -4212,7 +4200,6 @@ void setup() {
     if (addr == 0) delay(250);
   }
   if (addr == 0) fatal("Si4732 not found on I2C");
-  if (hwMuteMode) hwMute(true);
   // Same start-up steps as rx.setup(PIN_SI_RESET, 0), but the chip is muted the moment it is on. The library's own setup
   // leaves it playing static at volume 30 for about 300 ms, which was the loud pop at power-on.
   rx.setPowerUp(0, 0, 0, XOSCEN_CRYSTAL, 0, SI473X_ANALOG_AUDIO);
@@ -4237,7 +4224,6 @@ void setup() {
   rx.setAudioMute(false);
   { uint8_t tv = chipVolume();                       // fade the sound in instead of switching it on
     for (int i = 1; i <= 8; i++) { rx.setVolume((uint8_t)((uint16_t)tv * i / 8)); delay(25); } }
-  hwMute(false);
   batLoadEvent();
   pollCharge();
   pollBattery();
