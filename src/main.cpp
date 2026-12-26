@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.7"
+#define FW_VERSION "6.8"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -347,6 +347,7 @@ static void saveSettings();
 static void startUpdateScreen();
 static void cancelUpdate(bool restart);
 static void uiSpritesBack();
+static void ghUpdate();
 static void updService();
 static void enterScope();
 static void scopeStep();
@@ -1390,6 +1391,28 @@ static const SwBand SW_BANDS[] = {{2300, 2495, "120 M BROADCAST BAND"}, {3200, 3
   {5900, 6200, "49 M BROADCAST BAND"}, {7200, 7450, "41 M BROADCAST BAND"}, {9400, 9900, "31 M BROADCAST BAND"}, {11600, 12100, "25 M BROADCAST BAND"},
   {13570, 13870, "22 M BROADCAST BAND"}, {15100, 15800, "19 M BROADCAST BAND"}, {17480, 17900, "16 M BROADCAST BAND"}, {18900, 19020, "15 M BROADCAST BAND"},
   {21450, 21850, "13 M BROADCAST BAND"}, {25670, 26100, "11 M BROADCAST BAND"}};
+// ---- which shortwave bands are likely to be open right now (from the sun's height at your location) ----
+static int sunState() {                               // 0 day, 1 dawn/dusk, 2 night
+  time_t t = time(nullptr);
+  if (t < 1700000000L || !wxLat[0] || !wxLon[0]) return isDayNow() ? 0 : 2;     // no location yet: plain day or night by the clock
+  struct tm u; gmtime_r(&t, &u);
+  float lat = atof(wxLat) * 0.0174533f, lon = atof(wxLon);
+  float decl = -23.44f * cosf(6.28319f / 365.0f * (u.tm_yday + 11)) * 0.0174533f;
+  float hr = (float)u.tm_hour + u.tm_min / 60.0f + lon / 15.0f - 12.0f;       // hours from local solar noon
+  float sinEl = sinf(lat) * sinf(decl) + cosf(lat) * cosf(decl) * cosf(hr * 0.261799f);
+  float el = asinf(sinEl) * 57.2958f;                                          // sun height in degrees
+  return el > 6.0f ? 0 : (el > -6.0f ? 1 : 2);
+}
+static void swBestNow(uint32_t hz, char *out, size_t n) {   // text for the info line while tuned to shortwave ("" = not shortwave)
+  out[0] = 0;
+  if (hz < 2300000UL || hz > 30000000UL) return;
+  int s = sunState();
+  static const char *NAMES[3] = {"DAY", "DAWN/DUSK", "NIGHT"};
+  static const char *BEST[3] = {"25 22 19 16 13 M", "41 31 25 22 19 M", "90 75 60 49 41 31 M"};
+  static const uint32_t LO[3] = {11500000UL, 5800000UL, 2300000UL}, HI[3] = {26500000UL, 15900000UL, 9990000UL};   // frequencies that usually work in each state
+  bool good = hz >= LO[s] && hz <= HI[s];
+  snprintf(out, n, "%s  BEST %s  *  %s HERE", NAMES[s], BEST[s], good ? "GOOD" : "POOR");
+}
 static const char *swGuideName(uint32_t hz) {         // what is usually found on this shortwave frequency (nullptr = nothing to say)
   int32_t k = (int32_t)(hz / 1000UL);
   for (unsigned i = 0; i < sizeof(SW_STN) / sizeof(SW_STN[0]); i++) { int32_t d = k - (int32_t)SW_STN[i].khz; if (d >= -2 && d <= 2) return SW_STN[i].n; }
@@ -1451,6 +1474,7 @@ static void drawInfo() {
   } else {
     const char *swn = swGuide ? swGuideName(fHz) : nullptr;
     snprintf(a, sizeof a, "%s", swn ? swn : bands[bandIdx].name);
+    if (swGuide) { char bn[72]; swBestNow(fHz, bn, sizeof bn); if (bn[0]) { size_t la = strlen(a); snprintf(a + la, sizeof a - la, "   *   %s", bn); } }   // the guide also tells which bands are open now
     char st[12]; fmtStep(st, sizeof st);
     if (mode == M_AM) snprintf(b, sizeof b, "AM   STEP %s   BW %s", st, AM_BW_NAMES[amBwIdx]);
     else snprintf(b, sizeof b, "%s   STEP %s   BW %s", MODE_NAMES[mode], st, SSB_BW_NAMES[ssbBwIdx]);
@@ -2162,7 +2186,7 @@ static const char *MENU_LABELS[MROWS] = {
   "CLOCK SYNC", "SYNC NOW", "TEMP UNITS", "TIME ZONE", "TOUCH CAL",
   "SCOPE SPEED", "GRAPH SCAN", "HW MUTE PIN", "SYNC EVERY", "SCREENSAVER",
   "", "WIFI SETUP", "WIFI FORGET", "WEB PASSWORD", "WEB ADDRESS", "RDS ACCURACY", "WIFI PAUSE", "AUTO LOCATION", "SEEK LEVEL", "FM SOUND", "", "", "FIRMWARE UPDATE", "SYSTEM INFO",
-  "", "", "", "", "", "", "SEEK SCAN", "SW GUIDE"};
+  "", "", "", "", "", "", "SEEK SCAN", "SW GUIDE", "GITHUB UPDATE"};
 static const uint8_t ENC_DIVS[3] = {2, 4, 8};
 static const char *CHG_NAMES[4] = {"OFF", "HIGH", "LOW", "AUTO"};
 static const char *SC_SPEED_NAMES[3] = {"FINE", "NORMAL", "FAST"};
@@ -2174,7 +2198,7 @@ static const uint8_t MENU_ORDER[MPAGES_ALL * MPAGE_ROWS] = {
   0, 1, 3, 4, 255,         // page 1  DISPLAY (+ the SYSTEM key centred under the rows)
   5, 6, 33, 34, 30,        // page 2  RADIO
   15, 23, 16, 17, 18,      // page 3  CLOCK
-  45, 46, 255, 255, 255,   // page 4  TOOLS
+  45, 46, 47, 255, 255,    // page 4  TOOLS
   2, 22, 10, 19, 24,       // page 5  SYSTEM
   12, 13, 14, 7, 8,        // page 6  ADVANCED
   26, 27, 28, 31, 37};     // WIFI sub-menu: setup, forget, web password, pause, firmware update
@@ -2196,6 +2220,7 @@ static void drawMenuRow(uint8_t id) {
     case 37: menuWide(y, "START", false); return;
     case 38: menuWide(y, "OPEN", false); return;
     case 45: menuWide(y, "RUN", false); return;
+    case 47: menuWide(y, "CHECK", false); return;
     case 46: menuWide(y, swGuide ? "ON" : "OFF", swGuide); return;
     case 17: menuWide(y, unitsF ? "FAHRENHEIT" : "CELSIUS", false); return;
     case 19: menuWide(y, "RUN", false); return;
@@ -2402,6 +2427,7 @@ static void touchMenu(uint16_t x, uint16_t y) {
       case 38: if (!wide) return; screen = SCR_INFO; infoDraw(true); return;
       case 45: if (!wide) return; saveSettings(); enterMain(); seekScanStore(); return;
       case 46: if (!wide) return; swGuide ^= 1; dirty |= D_INFO; break;
+      case 47: if (!wide) return; saveSettings(); ghUpdate(); drawMenu(); return;
       case 26: if (!wide) return; startKb(); return;
       case 27: if (!wide) return;
         prefs.remove("wssid"); prefs.remove("wpass"); wifiSaved = false;
@@ -3428,6 +3454,158 @@ static void uiSpritesBack() {
   if (saverActive) return;
   if (!dialOk) dialOk = (dialSpr.createSprite(300, 42) != nullptr);
   if (!tickOk) tickCreate(tickAW);
+}
+// ================================================================ UPDATE FROM GITHUB (on the radio, no computer needed)
+#define GH_RELEASE_API "https://api.github.com/repos/DarthShibas/ATS25X1---Retro/releases/latest"
+#define GH_DOWNLOAD_PREFIX "https://github.com/DarthShibas/ATS25X1---Retro/releases/download/"
+static void ghScreen(const char *l1, const char *l2, const char *l3, uint16_t col) {
+  tft.fillScreen(C_BG);
+  tft.fillRect(0, 0, 320, 20, C_PANEL);
+  tft.drawFastHLine(0, 20, 320, C_BRASS);
+  txt("UPDATE FROM GITHUB", 8, 10, 2, C_AMBER, C_PANEL, ML_DATUM);
+  if (l1) txt(l1, 160, 70, 4, col, C_BG, MC_DATUM, 300);
+  if (l2) txt(l2, 160, 110, 2, C_CREAM, C_BG, MC_DATUM, 310);
+  if (l3) txt(l3, 160, 140, 2, C_DIM, C_BG, MC_DATUM, 310);
+}
+static int ghKeys(const char *k1, const char *k2, uint32_t ms) {   // draws one or two keys, returns 0 / 1 for the one tapped, -1 on timeout
+  if (k2) { drawKey(2, 196, 156, 40, k1, nullptr, false); drawKey(162, 196, 156, 40, k2, nullptr, false); }
+  else drawKey(2, 196, 316, 40, k1, nullptr, false);
+  uint32_t t0 = millis();
+  while (millis() - t0 < ms) {
+    uint16_t x, y;
+    if (tft.getTouch(&x, &y, 500) && y >= 190) {
+      int r = (k2 && x >= 160) ? 1 : 0;
+      uint32_t t1 = millis();
+      while (millis() - t1 < 600 && tft.getTouch(&x, &y, 500)) delay(10);     // wait for the finger to lift
+      return r;
+    }
+    delay(15);
+  }
+  return -1;
+}
+static void ghProgress(uint32_t done, uint32_t total) {
+  int w = total ? (int)((uint64_t)done * 300 / total) : 0;
+  if (w > 300) w = 300;
+  tft.drawRect(8, 160, 304, 14, C_BRASS);
+  tft.fillRect(10, 162, w, 10, C_AMBER);
+  char t[24]; snprintf(t, sizeof t, "%u%%", (unsigned)(total ? (uint64_t)done * 100 / total : 0));
+  txt(t, 160, 186, 2, C_CREAM, C_BG, MC_DATUM, 80);
+}
+static void ghUpdate() {
+  audioSweepMute(true);
+  uiSpritesFree();
+  if (bgActive) bgStop(true);
+  if (webOn) { webSrv.close(); MDNS.end(); webOn = false; }
+  syState = SY_IDLE;
+  WiFi.disconnect(true); WiFi.mode(WIFI_OFF); wifiUp = false;
+  auto finish = [&]() { wifiOff(); audioSweepMute(false); uiSpritesBack(); lastActivity = millis(); };
+  String ss = prefs.getString("wssid", ""), pp = prefs.getString("wpass", "");
+  if (!ss.length()) {
+    ghScreen("NO HOME WIFI SAVED", "MENU > WIFI > WIFI SETUP", "save your WiFi first", C_RED);
+    ghKeys("BACK", nullptr, 60000); finish(); return;
+  }
+  ghScreen("CONNECTING ...", ss.c_str(), nullptr, C_AMBER);
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ss.c_str(), pp.c_str());
+  { uint32_t t0 = millis(); while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(100); }
+  if (WiFi.status() != WL_CONNECTED) {
+    ghScreen("WIFI NOT CONNECTED", ss.c_str(), "check the password or the router", C_RED);
+    ghKeys("BACK", nullptr, 60000); finish(); return;
+  }
+  if (ESP.getMaxAllocHeap() < 50000) {
+    ghScreen("NOT ENOUGH MEMORY", "restart the radio and try again", nullptr, C_RED);
+    ghKeys("BACK", nullptr, 60000); finish(); return;
+  }
+  ghScreen("CHECKING FOR UPDATES ...", nullptr, nullptr, C_AMBER);
+  char tag[16] = "", url[300] = "";
+  int code = 0;
+  {
+    WiFiClientSecure client;
+    client.setInsecure();
+    HTTPClient http;
+    if (http.begin(client, GH_RELEASE_API)) {
+      http.setUserAgent("ATS25X1");
+      http.addHeader("Accept", "application/vnd.github+json");
+      http.setTimeout(12000);
+      code = http.GET();
+      if (code == 200 && http.getSize() < 30000) {
+        String body = http.getString();
+        int a = body.indexOf("\"tag_name\":\"");
+        if (a >= 0) { a += 12; int b = body.indexOf('"', a); if (b > a && b - a < (int)sizeof tag) snprintf(tag, sizeof tag, "%s", body.substring(a, b).c_str()); }
+        int k = 0;
+        while ((k = body.indexOf("\"browser_download_url\":\"", k)) >= 0) {
+          k += 24; int b = body.indexOf('"', k);
+          if (b < 0) break;
+          String u = body.substring(k, b);
+          if (u.indexOf("/ats25x1_update_v") >= 0 && u.startsWith(GH_DOWNLOAD_PREFIX) && u.length() < sizeof url) { snprintf(url, sizeof url, "%s", u.c_str()); break; }
+          k = b;
+        }
+      }
+      http.end();
+    }
+    client.stop();
+  }
+  int nMaj = 0, nMin = 0, cMaj = 0, cMin = 0;
+  bool haveNew = tag[0] && url[0] && sscanf(tag[0] == 'v' ? tag + 1 : tag, "%d.%d", &nMaj, &nMin) == 2;
+  sscanf(FW_VERSION, "%d.%d", &cMaj, &cMin);
+  if (!haveNew) {
+    char e[32]; snprintf(e, sizeof e, "GitHub answered %d", code);
+    ghScreen("COULD NOT CHECK", e, "try again later", C_RED);
+    ghKeys("BACK", nullptr, 60000); finish(); return;
+  }
+  if (nMaj < cMaj || (nMaj == cMaj && nMin <= cMin)) {
+    char e[40]; snprintf(e, sizeof e, "you have version %s", FW_VERSION);
+    ghScreen("YOU ARE UP TO DATE", e, nullptr, C_GREEN);
+    ghKeys("BACK", nullptr, 60000); finish(); return;
+  }
+  { char e1[40], e2[40]; snprintf(e1, sizeof e1, "NEW VERSION %s", tag[0] == 'v' ? tag + 1 : tag); snprintf(e2, sizeof e2, "you have %s", FW_VERSION);
+    ghScreen(e1, e2, "the radio restarts when it is done", C_AMBER);
+    if (ghKeys("INSTALL", "CANCEL", 120000) != 0) { finish(); return; } }
+  ghScreen("DOWNLOADING ...", "do not switch the radio off", nullptr, C_AMBER);
+  bool ok = false; const char *why = "download failed";
+  {
+    WiFiClientSecure client;
+    client.setInsecure();
+    HTTPClient http;
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    http.setUserAgent("ATS25X1");
+    http.setTimeout(15000);
+    if (http.begin(client, url)) {
+      int c2 = http.GET();
+      int len = http.getSize();
+      if (c2 == 200 && len > 200000 && len < 1900000) {
+        if (Update.begin((size_t)len)) {
+          WiFiClient *st = http.getStreamPtr();
+          uint8_t buf[1024];
+          int done = 0, lastPct = -1; uint32_t lastData = millis();
+          while (done < len && millis() - lastData < 20000) {
+            size_t av = st->available();
+            if (!av) { delay(5); continue; }
+            int n = st->readBytes(buf, av > sizeof buf ? sizeof buf : av);
+            if (n <= 0) continue;
+            lastData = millis();
+            if (Update.write(buf, n) != (size_t)n) { why = "could not write the update"; break; }
+            done += n;
+            int pct = (int)((uint64_t)done * 100 / len);
+            if (pct != lastPct) { lastPct = pct; ghProgress(done, len); }
+          }
+          if (done == len && Update.end(true)) ok = true;
+          else { if (done != len) why = "download was cut off"; Update.abort(); }
+        } else why = "no room for the update";
+      } else { static char w[32]; snprintf(w, sizeof w, "GitHub answered %d", c2); why = w; }
+      http.end();
+    }
+    client.stop();
+  }
+  if (ok) {
+    ghScreen("UPDATE INSTALLED", "restarting ...", nullptr, C_GREEN);
+    delay(1500);
+    ESP.restart();
+  }
+  ghScreen("UPDATE FAILED", why, "the old version still works", C_RED);
+  ghKeys("BACK", nullptr, 60000);
+  finish();
 }
 static void syEnd(bool timeOk, bool wxOk, const char *why) {
   if (clkAuto != 2) wifiOff();

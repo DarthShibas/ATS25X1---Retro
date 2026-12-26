@@ -2,7 +2,7 @@
 
 Custom firmware for the **ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob). It gives the radio a retro analogue-dial look, a much more stable FM RDS display, and a built-in web page for updating and setting up the radio from any browser.
 
-**Features:** FM with RDS (station name, call letters, radio text, genre), AM, shortwave and SSB (LSB/USB), 36 presets, seek scan, shortwave station guide, sleep timer, clock and weather over WiFi, several themes, battery readout, and over-the-air updates from your browser.
+**Features:** FM with RDS (station name, call letters, radio text, genre), AM, shortwave and SSB (LSB/USB), 36 presets, seek scan, shortwave station guide with best-bands-now hint, update from GitHub, sleep timer, clock and weather over WiFi, several themes, battery readout, and over-the-air updates from your browser.
 
 > This is a hobby project written for one radio and tested by one person. Always make a backup of the stock firmware first (step 1 below). You can always go back to it.
 
@@ -87,7 +87,11 @@ esptool.py --chip esp32 --port YOUR-PORT --baud 460800 write_flash 0x0 ats25x1_b
 
 ---
 
-## 2. Updating later with the browser (no cable)
+## 2. Updating later (no cable)
+
+**On the radio itself:** MENU > TOOLS > **GITHUB UPDATE**. The radio joins your saved home WiFi, tells you if a newer version exists, and installs it when you tap INSTALL. (Save your WiFi first under MENU > WIFI > WIFI SETUP.)
+
+**From a browser:** use the steps below.
 
 Every new version appears on the [Releases page](https://github.com/DarthShibas/ATS25X1---Retro/releases) as **`ats25x1_update_vX.Y.bin`**. (GitHub builds it automatically each time the code changes.)
 
