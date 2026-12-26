@@ -2,6 +2,10 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.24
+- TIME LEFT shows an estimate right away (starts from a typical battery and learns, remembered between restarts) instead of "MEASURING" until three battery steps had passed.
+- Boot: the display starts with the backlight off and the light fades up over the boot screen. A sudden full-power backlight at power-on can make the speaker thump.
+
 ## 6.23
 - FW UPDATE no longer drops your WiFi: if the radio is already connected it uses that connection and stays connected afterwards; if not, it joins, checks, and the normal background connection comes back by itself.
 

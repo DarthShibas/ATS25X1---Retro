@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.23"
+#define FW_VERSION "6.24"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -86,7 +86,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 // ---- behaviour switches ----
 #define SCREEN_ROTATION      1      // 1 or 3 (landscape). If upside down use 3, then recalibrate touch
 #define INVERT_DISPLAY       0      // 1 if the colours look negative
-#define BL_ACTIVE_HIGH_DEFAULT 0    // this board's backlight is active-LOW. Change it in MENU > BL POLARITY if needed
+#define BL_ACTIVE_HIGH_DEFAULT 0    // this board's backlight is active-LOW. Change it on the update web page if needed
 #define ENC_STEPS_DEFAULT    8      // quadrature counts per click (MENU > KNOB STEPS: 2, 4 or 8)
 #define ENC_FLIP_DEFAULT     1      // 1 = clockwise raises the frequency/volume on this knob (MENU > KNOB DIR)
 #define BAT_DIVIDER          2.0f   // battery divider ratio (calibrate in MENU > BATTERY)
@@ -391,6 +391,14 @@ static void blInit() {
   ledcAttachPin(PIN_BL, BL_CH);
 #endif
 }
+static void blOff() {                           // backlight completely off (used while the display starts up)
+  uint8_t duty = blActiveHigh ? 0 : 255;
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  ledcWrite(PIN_BL, duty);
+#else
+  ledcWrite(BL_CH, duty);
+#endif
+}
 static void blSet(uint8_t level) {              // 1..10
   batLoadEvent();
   if (level < 1) level = 1;
@@ -445,8 +453,7 @@ static void pollCharge() {                         // charge sensing on the stoc
   else cnt = 0;
 }
 static uint32_t batStepT = 0;
-static float batMsPerPct = 0;
-static uint8_t batStepN = 0;
+static float batMsPerPct = 480000.0f;                     // milliseconds the battery needs per 1 %: starts at a typical value, then learns and is remembered
 static void pollBattery() {
   float v = readBatteryV();
   { static float ref = 0; static uint8_t hold = 0;                           // AUTO charge detect: a quick 0.04 V rise = USB plugged in, a quick fall = unplugged
@@ -470,12 +477,12 @@ static void pollBattery() {
     else p = batP;
   } else pStep = millis();
   if (batV > 0.1f && p != batP) {                                            // time-left estimate: how long each 1 % really takes
-    if (charging || p > batP) { batStepT = 0; batStepN = 0; }
+    if (charging || p > batP) batStepT = 0;
     else {
       uint32_t t2 = millis();
       if (batStepT && p + 1 == batP) {
         float iv = (float)(t2 - batStepT);
-        if (iv > 30000.0f && iv < 3600000.0f) { batMsPerPct = batStepN ? batMsPerPct * 0.7f + iv * 0.3f : iv; if (batStepN < 250) batStepN++; }
+        if (iv > 30000.0f && iv < 3600000.0f) { batMsPerPct = batMsPerPct * 0.8f + iv * 0.2f; prefs.putFloat("bmpp", batMsPerPct); }
       }
       batStepT = t2;
     }
@@ -499,6 +506,8 @@ static void loadSettings() {
   amBwIdx  = prefs.getUChar("amBw", 1);
   ssbBwIdx = prefs.getUChar("ssbBw", 1);
   bright   = prefs.getUChar("bri", 8);
+  batMsPerPct = prefs.getFloat("bmpp", 480000.0f);
+  if (batMsPerPct < 60000.0f || batMsPerPct > 3600000.0f) batMsPerPct = 480000.0f;
   nightDim = prefs.getUChar("ndim", 0) ? 1 : 0;
   bfoFlipL = prefs.getUChar("bfoL", 0);
   bfoFlipU = prefs.getUChar("bfoU", 0);
@@ -2373,8 +2382,8 @@ static void infoDraw(bool full) {                         // SYSTEM INFO screen 
   { uint32_t s = millis() / 1000; snprintf(v[5], 40, "%ud %02uh %02um %02us", (unsigned)(s / 86400), (unsigned)(s / 3600 % 24), (unsigned)(s / 60 % 60), (unsigned)(s % 60)); }
   snprintf(v[6], 40, "%.2fV %u%% %s", batV, (unsigned)batP, charging ? "CHG" : "BATT");
   if (charging) snprintf(v[7], 40, "CHARGING");
-  else if (batStepN >= 2 && batMsPerPct > 0) { int mn = (int)((float)batP * batMsPerPct / 60000.0f); snprintf(v[7], 40, "about %dh %02dm", mn / 60, mn % 60); }
-  else snprintf(v[7], 40, "MEASURING ...");
+  else if (batMsPerPct > 0) { int mn = (int)((float)batP * batMsPerPct / 60000.0f); snprintf(v[7], 40, "about %dh %02dm", mn / 60, mn % 60); }
+  else snprintf(v[7], 40, "-");
   if (WiFi.status() == WL_CONNECTED) snprintf(v[8], 40, "%.14s %ddBm", WiFi.SSID().c_str(), (int)WiFi.RSSI()); else { wl_status_t ws = WiFi.status(); snprintf(v[8], 40, "%s", !wifiUp ? "OFF" : (ws == WL_NO_SSID_AVAIL ? "NETWORK NOT FOUND" : (ws == WL_CONNECT_FAILED ? "WRONG PASSWORD?" : (ws == WL_CONNECTION_LOST ? "LINK LOST" : "CONNECTING")))); }
   static char prev[9][40];
   if (full) memset(prev, 0, sizeof prev);
@@ -4120,6 +4129,7 @@ static void splash() {
   const char *tag = TAGS[theme];
   txt(tag, 160, 200, 2, nightColor(0xFFFF), panel, MC_DATUM);                         // edition line in white
   txt("SOFTWARE VERSION " FW_VERSION, 160, 218, 2, subC, panel, MC_DATUM);   // version on every boot screen
+  for (uint8_t l = 1; l <= bright; l++) { blSet(l); delay(45); }          // soft start of the backlight
   for (int i = 0; i < 20; i++) { tft.fillRect(60 + i * 10, 180, 8, 10, titleC); delay(30); }
 }
 static void fatal(const char *msg) {
@@ -4178,7 +4188,7 @@ void setup() {
   wifiSaved = prefs.getString("wssid", "").length() > 0;
 
   blInit();
-  blSet(bright);
+  blOff();                                       // display starts in the dark; the light fades up after the boot screen is drawn (a sudden full-power backlight can thump the speaker)
   tft.init();
   tft.setRotation(SCREEN_ROTATION);
   tft.setSwapBytes(true);                        // correct colours for pushImage (waterfall)
