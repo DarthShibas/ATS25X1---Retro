@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.29"
+#define FW_VERSION "6.30"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -255,7 +255,8 @@ static uint8_t  bandIdx = 0, mode = M_FM, chipMode = CM_FM;
 static uint32_t fHz = 98100000UL, stepHz = 100000;
 static void rememberBand() { if (bandIdx < 48) { bandLast[bandIdx].hz = fHz; bandLast[bandIdx].mode = mode; } }
 static uint8_t  vol = 18, amBwIdx = 1, ssbBwIdx = 1, bright = 8, nightDim = 0;
-static bool     muted = false, focusVol = false, ssbLoaded = false;
+static bool     muted = false, focusVol = false, focusBfo = false, ssbLoaded = false;
+static int16_t  bfoTrim = 0;                           // fine-tune offset for SSB in Hz, set with the knob (press the knob until the top bar shows B+..)
 static uint32_t focusAt = 0;                           // last time the knob was used while it controls volume
 static bool     bfoFlipL = false, bfoFlipU = false;
 static float    batScale = 1.0f;
@@ -512,6 +513,8 @@ static void loadSettings() {
   batMsPerPct = prefs.getFloat("bmpp", 480000.0f);
   if (batMsPerPct < 60000.0f || batMsPerPct > 3600000.0f) batMsPerPct = 480000.0f;
   nightDim = prefs.getUChar("ndim", 0) ? 1 : 0;
+  bfoTrim = (int16_t)prefs.getShort("btrim", 0);
+  if (bfoTrim < -3000 || bfoTrim > 3000) bfoTrim = 0;
   bfoFlipL = prefs.getUChar("bfoL", 0);
   bfoFlipU = prefs.getUChar("bfoU", 0);
   batScale = prefs.getFloat("batK", 1.0f);
@@ -608,6 +611,7 @@ static void saveSettings() {
   prefs.putUChar("ssbBw", ssbBwIdx);
   prefs.putUChar("bri", bright);
   prefs.putUChar("ndim", nightDim);
+  prefs.putShort("btrim", bfoTrim);
   prefs.putUChar("bfoL", bfoFlipL);
   prefs.putUChar("bfoU", bfoFlipU);
   prefs.putFloat("batK", batScale);
@@ -741,7 +745,7 @@ static void loadSSB() {
 static int16_t bfoValue() {
   int off = (int)(fHz % 1000);
   int sign = (mode == M_LSB) ? (bfoFlipL ? -1 : 1) : (bfoFlipU ? 1 : -1);
-  return (int16_t)(sign * off);
+  return (int16_t)(sign * off + bfoTrim);
 }
 static void tuneRadio() {                       // retune inside the current band
   if (mode == M_FM) rx.setFrequency((uint16_t)(fHz / 10000UL));
@@ -777,6 +781,7 @@ static uint8_t amLo = 0, amHi = 0;
 static void applyFmSound() { autoMonoForced = false; amLo = amHi = 0; if (mode == M_FM) fmStereoCtl(rx, fmSnd != 1, 0); }
 static bool bootDone = false;                   // false while setup() runs: it fades the sound in itself
 static void applyMode() {                       // full (re)configuration of the chip
+  if (mode < M_LSB) focusBfo = false;
   rx.setAudioMute(true); rx.setVolume(0);       // silent first: the library restores this volume after every chip power-up, so no pop
   if (bootDone) delay(40);                      // the chip fades its volume down over a few ms: let that finish before it can be powered down (FM is loud)
   const Band &b = bands[bandIdx];
@@ -1406,8 +1411,15 @@ static void drawStatus() {
   txt((mode == M_FM && rdsLock) ? "RDS" : "", 144, 10, 2, C_GREEN, C_PANEL, ML_DATUM, 30);
   if (muted) snprintf(s, sizeof s, "MUTE");
   else snprintf(s, sizeof s, "VOL %u", vol);
-  if (focusVol) txt(s, 178, 10, 2, C_BG, C_AMBER, ML_DATUM, 48);
-  else txt(s, 178, 10, 2, muted ? C_RED : C_CREAM, C_PANEL, ML_DATUM, 48);
+  if (focusBfo) {
+    tft.fillRect(144, 0, 84, 20, C_PANEL);
+    snprintf(s, sizeof s, "B%+d", (int)bfoTrim);                         // SSB fine tune (BFO offset in Hz)
+    txt(s, 150, 10, 2, C_BG, C_AMBER, ML_DATUM, 72);
+  } else {
+    tft.fillRect(144, 0, 84, 20, C_PANEL);
+    if (focusVol) txt(s, 178, 10, 2, C_BG, C_AMBER, ML_DATUM, 48);
+    else txt(s, 178, 10, 2, muted ? C_RED : C_CREAM, C_PANEL, ML_DATUM, 48);
+  }
   snprintf(s, sizeof s, "%u%%", batP);                                   // battery percentage
   txt(s, 285, 10, 2, (!charging && batP <= 15 && batV > 2.5f) ? C_RED : C_CREAM, C_PANEL, MR_DATUM, 36);   // right next to the icon
   drawWifi(229, 3);                                                      // WiFi signal, left of the percentage
@@ -1419,7 +1431,7 @@ static void drawFreq() {
   fmtFreq(f, sizeof f, fHz, mode);
   txt(f, 244, 48, 7, C_AMBER, C_BG, MR_DATUM, 204);
   txt(mode == M_FM ? "MHz" : "kHz", 250, 62, 2, C_WHITE, C_BG, ML_DATUM, 30);       // white (dark on the light SHIBA theme)
-  tft.fillRect(40, 74, 206, 2, focusVol ? C_BG : C_AMBER);        // focus bar under digits
+  tft.fillRect(40, 74, 206, 2, (focusVol || focusBfo) ? C_BG : C_AMBER);        // focus bar under digits
 }
 struct SwStn { uint16_t khz; const char *n; };
 static const SwStn SW_STN[] = {{2500, "WWV / WWVH TIME STATION"}, {3330, "CHU CANADA TIME STATION"}, {5000, "WWV / WWVH TIME STATION"}, {7850, "CHU CANADA TIME STATION"},
@@ -4036,7 +4048,11 @@ static void quickStore() {
 
 // ================================================================ INPUT
 static void onTouchMain(uint16_t x, uint16_t y) {
-  if (y < 20) { if (x >= 192 && x < 250) toggleMute(); return; }
+  if (y < 20) {
+    if (focusBfo && x >= 144 && x < 228) { bfoTrim = 0; if (mode >= M_LSB) rx.setSSBBfo(bfoValue()); focusAt = millis(); dirty |= D_STATUS; markSave(); return; }   // tap the BFO readout: back to 0
+    if (x >= 192 && x < 250) toggleMute();
+    return;
+  }
   if (y >= 26 && y <= 74) {
     if (x <= 38) { seekOrFast(false); return; }
     if (x >= 282) { seekOrFast(true); return; }
@@ -4101,11 +4117,24 @@ static void onLongPress(uint16_t x, uint16_t y) {
 }
 static void onRotate(int d) {
   if (screen != SCR_MAIN) return;
-  if (focusVol) { changeVolume(d); focusAt = millis(); }
+  if (focusBfo) {
+    int v = (int)bfoTrim + d * 10;
+    if (v > 3000) v = 3000;
+    if (v < -3000) v = -3000;
+    bfoTrim = (int16_t)v;
+    if (mode >= M_LSB) rx.setSSBBfo(bfoValue());
+    focusAt = millis(); dirty |= D_STATUS; markSave();
+  }
+  else if (focusVol) { changeVolume(d); focusAt = millis(); }
   else tuneBy(d);
 }
 static void onShortPress() {
-  if (screen == SCR_MAIN) { focusVol = !focusVol; focusAt = millis(); dirty |= D_STATUS | D_FREQ; }
+  if (screen == SCR_MAIN) {                         // knob press: tune -> volume -> (SSB only) BFO fine tune -> tune
+    if (focusBfo) { focusBfo = false; }
+    else if (focusVol) { focusVol = false; if (mode >= M_LSB) focusBfo = true; }
+    else focusVol = true;
+    focusAt = millis(); dirty |= D_STATUS | D_FREQ;
+  }
   else if (screen == SCR_MENU) { saveSettings(); menuPage = 0; menuPrev = 0; enterMain(); }
   else if (screen == SCR_UPDATE) cancelUpdate(false);
   else if (screen == SCR_SCOPE) exitScope(false);
@@ -4299,7 +4328,7 @@ void loop() {
     if ((int32_t)(now - tRds) > 40 && !bgActive) { tRds = now; pollRds(); }
     if ((int32_t)(now - tClk) > 1000) { tClk = now; int m = clockMinutes(); if (m != lastMin) { lastMin = m; dirty |= D_CLOCK; } }
     if (toastUntil && now > toastUntil) { toastUntil = 0; dirty |= D_INFO; }
-    if (focusVol && (int32_t)(now - focusAt) > 5000) { focusVol = false; dirty |= D_STATUS | D_FREQ; }   // unused for 5 s: the knob tunes again
+    if ((focusVol || focusBfo) && (int32_t)(now - focusAt) > 5000) { focusVol = false; focusBfo = false; dirty |= D_STATUS | D_FREQ; }   // unused for 5 s: the knob tunes again
     if (dialStyle >= 2 && dialOk && (int32_t)(now - tAud) > 250) { tAud = now; trendPush(); dirty |= D_DIAL; }
     serviceMain();
   } else if (screen == SCR_INFO) {

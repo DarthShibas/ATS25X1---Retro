@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.30
+- BFO fine tuning for SSB (ham bands and shortwave in LSB / USB): press the knob to move the focus tune -> volume -> BFO. The top bar then shows B+0 and the knob changes the BFO offset in 10 Hz steps (up to 3000 Hz either way). Tap the readout to set it back to 0. The setting is saved. Focus returns to tuning after 5 seconds.
+
 ## 6.29
 - Each band now remembers the last frequency (and mode) you used on it, also after a restart. Choosing FM no longer jumps back to 98.1 MHz.
 
