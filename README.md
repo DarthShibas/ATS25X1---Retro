@@ -133,7 +133,7 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 ## 4. Handy screens
 
 - **MENU:** touch the **MENU** key. Pages: DISPLAY, RADIO, SETTINGS (plus the WIFI menu). Technical settings (knob direction, backlight polarity, SSB tuning direction, hardware mute pin, RDS accuracy, seek level, FM sound, time zone and more) are no longer in the menu; the clock, weather, battery and charge detection run by themselves. The rarely needed ones can still be changed on the update web page (see below). Leaving the menu always returns to page 1 next time.
-- **SYSTEM key (bottom of menu page 1):** system information (version, memory, battery, time left, WiFi) and the **RDS TEST** screen, which shows the raw RDS data the chip receives. If RDS looks wrong, film that screen and attach it to an issue.
+- **SYSTEM key (bottom of menu page 1):** system information (version, memory, battery, time left, WiFi) and the **FW UPDATE** key.
 - **Type a frequency:** touch the big frequency on the main screen. Type it with a dot for MHz (`99.5`, `9.65`). Without a dot, FM takes tenths of a MHz (`995`) and AM/SW takes kHz (`9650`). GO tunes, CANCEL leaves.
 - **PRESET SCAN (MENU > RADIO):** plays each saved preset for 6 seconds in turn. Touch the screen or turn the knob to stop on the one you like.
 - **NIGHT DIM (MENU > SETTINGS):** keeps the screen dim between 22:00 and 06:00 (needs the clock to be set).

@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.20"
+#define FW_VERSION "6.21"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -160,7 +160,7 @@ static uint8_t themeStep(uint8_t t, int dir) {
 // ================================================================ BANDS
 enum Mode : uint8_t { M_FM = 0, M_AM = 1, M_LSB = 2, M_USB = 3 };
 enum ChipMode : uint8_t { CM_FM, CM_AM, CM_SSB };
-enum Screen : uint8_t { SCR_MAIN, SCR_BANDS, SCR_MEM, SCR_MENU, SCR_UPDATE, SCR_SCOPE, SCR_KB, SCR_INFO, SCR_RDS };
+enum Screen : uint8_t { SCR_MAIN, SCR_BANDS, SCR_MEM, SCR_MENU, SCR_UPDATE, SCR_SCOPE, SCR_KB, SCR_INFO };
 
 struct Band {
   const char *name;
@@ -300,8 +300,6 @@ static bool     namesDirty = false, autoLoc = true, locDone = false;
 static uint8_t  swGuide = 1;                                    // shortwave station guide (what is usually heard on a frequency)
 static uint8_t  seekLvl = 1, fmSnd = 0;                   // seek sensitivity (0 sensitive, 1 normal, 2 strict), FM sound (0 auto stereo, 1 always mono)
 static uint16_t rdsGrpCnt = 0;
-static uint16_t dgPi = 0, dgGps = 0, dgTot = 0; static uint8_t dgPty = 0, dgSync = 0; static uint8_t dgTypes[16];
-static char dgPs[9] = "", dgRt[65] = "";                     // raw RDS data as the chip delivers it (diagnostic screen)
 static char     labName[9] = "";                      // station name that has stayed unchanged for a while (the fixed label); rotating display text never gets in
 static uint32_t psSince = 0;
 static char     dynName[44] = "";                     // stations whose name keeps changing (NORTHEAST / PUBLIC / RADIO): the words collected into one line
@@ -690,7 +688,6 @@ template <typename T> static auto rdsBufClear(T &r, long) -> decltype(r.clearRds
 template <typename T> static void rdsBufClear(T &, ...) {}
 static void resetRds() {
   callSign[0] = 0; piCand = 0; piCnt = 0; labName[0] = 0; psSince = 0; dynName[0] = 0; dynPs = false; memset(psChg, 0, sizeof psChg);
-  dgPi = 0; dgTot = 0; dgPty = 0; dgPs[0] = 0; dgRt[0] = 0; memset(dgTypes, 0, sizeof dgTypes);
   psName[0] = 0; rtText[0] = 0; rdsLock = false; ptyStr[0] = 0; stInfo[0] = 0; stabReset(); rdsLastGroup = 0;
   tunedAt = millis();
   if (chipMode == CM_FM) { rx.rdsClearFifo(); rdsBufClear(rx, 0); }       // drop the previous station's RDS data
@@ -1090,7 +1087,7 @@ static void pollRds() {
     static uint32_t tRate = 0;
     if (millis() - tRate >= 2000) {
       uint16_t gps = rdsGrpCnt / 2;
-      dgGps = gps; rdsGrpCnt = 0; tRate = millis();
+      rdsGrpCnt = 0; tRate = millis();
       uint8_t q = (gps >= 7) ? 2 : (gps >= 3 ? 1 : 0);
       if (q != rdsQual) { rdsQual = q; if (rdsLock) dirty |= D_INFO; }
     }
@@ -1101,11 +1098,9 @@ static void pollRds() {
     rx.getRdsStatus();
     if (fu == 255 && !rx.getRdsReceived()) break;            // (fallback) queue is empty
     uint32_t t = millis();
-    dgSync = rx.getRdsSync() ? 1 : 0;
-    if (dgSync) {
+    if (rx.getRdsSync()) {
       rdsLastGroup = t;
       rdsGrpCnt++;
-      dgPi = rdsPi(rx, 0); dgPty = rx.getRdsProgramType(); dgTypes[rx.getRdsGroupType() & 15]++; if (dgTot < 65000) dgTot++;
       if (t - tunedAt > 800) {
         { uint16_t pi = rdsPi(rx, 0);                        // station ID code: accept after 4 identical readings
           if (pi && pi == piCand) { if (piCnt < 250) piCnt++; } else { piCand = pi; piCnt = pi ? 1 : 0; }
@@ -1118,8 +1113,6 @@ static void pollRds() {
           char *ps = rx.getRdsText0A();
           if (ps) {
             char raw[9], tmp[9]; cleanRds(raw, ps, 8);
-            for (int i = 0; i < 8; i++) dgPs[i] = (ps[i] >= 32 && ps[i] < 127) ? ps[i] : '.';
-            dgPs[8] = 0;
             static const uint8_t MINC[3] = {1, 2, 3};
             voteUpdate(vPS, raw, 8, MINC[rdsQ], tmp);
             int an = alnumCount(tmp);
@@ -1140,8 +1133,6 @@ static void pollRds() {
           char *rt = (rx.getRdsVersionCode() == 0) ? rx.getRdsText2A() : rx.getRdsText2B();
           if (rt) {
             char raw[65], tmp[65]; cleanRds(raw, rt, 64);
-            for (int i = 0; i < 64; i++) dgRt[i] = (rt[i] >= 32 && rt[i] < 127) ? rt[i] : '.';
-            dgRt[64] = 0;
             static const uint8_t MINC[3] = {1, 2, 3};
             voteUpdate(vRT, raw, 64, MINC[rdsQ], tmp, true);
             int na = alnumCount(tmp);
@@ -2368,9 +2359,8 @@ static void infoDraw(bool full) {                         // SYSTEM INFO screen 
     tft.fillRect(0, 0, 320, 20, C_PANEL);
     tft.drawFastHLine(0, 20, 320, C_BRASS);
     txt("SYSTEM INFO", 8, 10, 2, C_AMBER, C_PANEL, ML_DATUM);
-    drawKey(2, 196, 78, 40, "BACK", nullptr, false);
-    drawKey(84, 196, 110, 40, "RDS TEST", nullptr, false);
-    drawKey(198, 196, 120, 40, "FW UPDATE", nullptr, false);
+    drawKey(2, 196, 156, 40, "BACK", nullptr, false);
+    drawKey(162, 196, 156, 40, "FW UPDATE", nullptr, false);
   }
   static const char *L[9] = {"", "CLOCK", "WEATHER", "PRESETS", "MEMORY", "UPTIME", "BATTERY", "TIME LEFT", "WIFI"};
   char v[9][40];
@@ -2393,34 +2383,6 @@ static void infoDraw(bool full) {                         // SYSTEM INFO screen 
     tft.fillRect(100, y - 8, 220, 16, C_BG);
     txt(v[i], 100, y, 2, C_AMBER, C_BG, ML_DATUM, 218);
   }
-}
-static void rdsDiagDraw(bool full) {                       // live view of what the chip receives, before any of my filtering
-  if (full) {
-    tft.fillScreen(C_BG);
-    tft.fillRect(0, 0, 320, 20, C_PANEL);
-    tft.drawFastHLine(0, 20, 320, C_BRASS);
-    txt("RDS TEST", 8, 10, 2, C_AMBER, C_PANEL, ML_DATUM);
-    drawKey(2, 196, 316, 40, "BACK", nullptr, false);
-  }
-  char v[10][48]; static const char *L[10] = {"SYNC", "GROUPS/S", "PI CODE", "PTY", "RAW PS", "SHOWN PS", "CALL", "LABEL", "TYPES", "RAW RT"};
-  snprintf(v[0], 48, "%s  Q%u  %s", dgSync ? "YES" : "NO", (unsigned)rdsQ, rdsLock ? "LOCK" : "no lock");
-  snprintf(v[1], 48, "%u   (total %u)", (unsigned)dgGps, (unsigned)dgTot);
-  snprintf(v[2], 48, "%04X  (seen %u x)", (unsigned)dgPi, (unsigned)piCnt);
-  snprintf(v[3], 48, "%u  %s", (unsigned)dgPty, ptyStr);
-  snprintf(v[4], 48, "[%s]", dgPs);
-  snprintf(v[5], 48, "[%s]", psName);
-  snprintf(v[6], 48, "%s", callSign[0] ? callSign : "-");
-  snprintf(v[7], 48, "%s", dynPs ? dynName : (labName[0] ? labName : "-"));
-  { char *p = v[8]; int n = 0; p[0] = 0; static const uint8_t SH[4] = {0, 2, 4, 10}; for (int i = 0; i < 4 && n < 40; i++) n += snprintf(p + n, 48 - n, "%u:%u ", (unsigned)SH[i], (unsigned)dgTypes[SH[i]]); }
-  snprintf(v[9], 48, "%.20s", dgRt);
-  for (int i = 0; i < 10; i++) {
-    int y = 30 + i * 16;
-    if (full) txt(L[i], 6, y, 2, C_CREAM, C_BG, ML_DATUM);
-    tft.fillRect(100, y - 7, 220, 15, C_BG);
-    txt(v[i], 100, y, 2, C_AMBER, C_BG, ML_DATUM, 218);
-  }
-  tft.fillRect(0, 176, 320, 18, C_BG);
-  { char t[24]; snprintf(t, sizeof t, "%.20s", dgRt + 20); txt(t, 100, 184, 2, C_AMBER, C_BG, ML_DATUM, 218); }
 }
 static void touchMenu(uint16_t x, uint16_t y) {
   if (y >= 196) {
@@ -4081,8 +4043,7 @@ static void onTouch(uint16_t x, uint16_t y) {
       break;
     case SCR_SCOPE: touchScope(x, y); break;
     case SCR_KB:    touchKb(x, y); break;
-    case SCR_INFO:  if (y >= 196) { if (x >= 196) { saveSettings(); ghUpdate(); infoDraw(true); } else if (x >= 82) { screen = SCR_RDS; rdsDiagDraw(true); } else { screen = SCR_MENU; drawMenu(); } } break;
-    case SCR_RDS:   if (y >= 196) { screen = SCR_INFO; infoDraw(true); } break;
+    case SCR_INFO:  if (y >= 196) { if (x >= 160) { saveSettings(); ghUpdate(); infoDraw(true); } else { screen = SCR_MENU; drawMenu(); } } break;
   }
 }
 static uint8_t touchPoll(uint16_t &x, uint16_t &y) {   // 0 nothing, 1 new press, 2 long press (about 0.8 s), 3 released without a long press
@@ -4120,7 +4081,6 @@ static void onShortPress() {
   else if (screen == SCR_MENU) { saveSettings(); menuPage = 0; menuPrev = 0; enterMain(); }
   else if (screen == SCR_UPDATE) cancelUpdate(false);
   else if (screen == SCR_SCOPE) exitScope(false);
-  else if (screen == SCR_RDS) { screen = SCR_INFO; infoDraw(true); }
   else if (screen == SCR_KB || screen == SCR_INFO) { screen = SCR_MENU; drawMenu(); }
   else enterMain();
 }
@@ -4314,10 +4274,6 @@ void loop() {
     if (focusVol && (int32_t)(now - focusAt) > 5000) { focusVol = false; dirty |= D_STATUS | D_FREQ; }   // unused for 5 s: the knob tunes again
     if (dialStyle >= 2 && dialOk && (int32_t)(now - tAud) > 250) { tAud = now; trendPush(); dirty |= D_DIAL; }
     serviceMain();
-  } else if (screen == SCR_RDS) {
-    static uint32_t tDg = 0, tDgP = 0;
-    if ((int32_t)(now - tDgP) > 40) { tDgP = now; pollRds(); }
-    if ((int32_t)(now - tDg) > 500) { tDg = now; rdsDiagDraw(false); }
   } else if (screen == SCR_INFO) {
     static uint32_t tInfo = 0;
     if ((int32_t)(now - tInfo) > 1000) { tInfo = now; infoDraw(false); }

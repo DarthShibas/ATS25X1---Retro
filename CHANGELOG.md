@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.21
+- RDS TEST screen removed (RDS works). The SYSTEM screen keeps BACK and FW UPDATE.
+
 ## 6.20
 - Menu cut down to three pages (DISPLAY, RADIO, SETTINGS) plus the WIFI menu. Removed from the menu and now automatic: SYNC EVERY (fixed at 30 minutes), SYNC NOW, BATTERY CAL, CHARGE SENSE (auto), CLOCK SYNC, TIME ZONE and AUTO LOCATION, TOUCH CAL (hold the knob while switching on), KNOB DIR and STEPS, BL POLARITY, BFO DIRECTIONS, HW MUTE PIN, SCOPE SPEED, GRAPH SCAN, RDS ACCURACY, SEEK LEVEL and FM SOUND. The rarely needed ones can still be changed on the update web page.
 
