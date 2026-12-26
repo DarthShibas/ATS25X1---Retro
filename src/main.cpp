@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.18"
+#define FW_VERSION "6.19"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -3970,7 +3970,7 @@ static void clockSyncService(uint32_t now) {
 
 // ================================================================ SCREENSAVER (bouncing clock + weather + theme picture)
 #define SV_W 224
-#define SV_H 88
+#define SV_H 116
 static TFT_eSprite saverSpr = TFT_eSprite(&tft);
 static int svX = 40, svY = 60, svDx = 2, svDy = 1;
 static uint32_t svAt = 0;
@@ -3996,10 +3996,10 @@ static void saverDraw() {
     saverSpr.drawString("NO WEATHER YET", 4, 32, 2);
   }
   saverSpr.setSwapBytes(true);
-  drawMika(saverSpr, SV_W - 4 - MIKA_SMALL_W, 1, MIKA_SMALL, MIKA_SMALL_W);   // MIKA fox, version underneath
+  drawMika(saverSpr, SV_W - 4 - MIKA_SMALL_W, 0, MIKA_SMALL, MIKA_SMALL_W);   // MIKA fox, version underneath
   saverSpr.setTextDatum(TC_DATUM);
   saverSpr.setTextColor(C_CREAM, C_BG);
-  saverSpr.drawString("V" FW_VERSION, SV_W - 4 - MIKA_SMALL_W / 2, 37, 2);
+  saverSpr.drawString("V" FW_VERSION, SV_W - 4 - MIKA_SMALL_W / 2, 62, 2);
 }
 static void saverStart() {
   if (saverActive) return;
@@ -4317,8 +4317,14 @@ void setup() {
   }
   if (addr == 0) fatal("Si4732 not found on I2C");
   if (hwMuteMode) hwMute(true);
-  rx.setup(PIN_SI_RESET, 0);                         // 0 = start in FM (SI4735 library 2.1.x has no FM_FUNCTION constant)
-  rx.setAudioMute(true); rx.setVolume(0);            // the chip powers up at full volume: silence it at once (this was the loud pop)
+  // Same start-up steps as rx.setup(PIN_SI_RESET, 0), but the chip is muted the moment it is on. The library's own setup
+  // leaves it playing static at volume 30 for about 300 ms, which was the loud pop at power-on.
+  rx.setPowerUp(0, 0, 0, XOSCEN_CRYSTAL, 0, SI473X_ANALOG_AUDIO);
+  rx.reset();
+  rx.radioPowerUp();
+  rx.setAudioMute(true); rx.setVolume(0);
+  rx.getFirmware();
+  delay(250);
 #if I2C_FAST_MODE
   rx.setI2CFastMode();
 #endif

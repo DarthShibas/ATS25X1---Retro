@@ -2,6 +2,10 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.19
+- Power-on pop: the radio chip is now started with its own start-up steps and muted within a few milliseconds. The library's start-up left it playing static for about 0.3 seconds.
+- The MIKA fox on the screensaver is almost twice as big (60 pixels).
+
 ## 6.18
 - The MIKA fox no longer has purple corners (the see-through colour was being drawn on the screensaver).
 
