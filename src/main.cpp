@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.25"
+#define FW_VERSION "6.26"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -766,7 +766,9 @@ template <typename T> static void fmStereoCtl(T &, bool, ...) {}
 static bool autoMonoForced = false;
 static uint8_t amLo = 0, amHi = 0;
 static void applyFmSound() { autoMonoForced = false; amLo = amHi = 0; if (mode == M_FM) fmStereoCtl(rx, fmSnd != 1, 0); }
+static bool bootDone = false;                   // false while setup() runs: it fades the sound in itself
 static void applyMode() {                       // full (re)configuration of the chip
+  rx.setAudioMute(true); rx.setVolume(0);       // silent first: the library restores this volume after every chip power-up, so no pop
   const Band &b = bands[bandIdx];
   uint16_t minK = (uint16_t)(b.minHz / 1000UL), maxK = (uint16_t)(b.maxHz / 1000UL);
   uint16_t curK = (uint16_t)(fHz / 1000UL);
@@ -793,8 +795,13 @@ static void applyMode() {                       // full (re)configuration of the
 #endif
   }
   if (attIdx) applyGain();
-  rx.setVolume(chipVolume());
   resetRds();
+  if (bootDone) {                               // bring the sound back softly once the chip has settled
+    delay(90);
+    rx.setAudioMute(false);
+    uint8_t tv = chipVolume();
+    for (int i = 1; i <= 4; i++) { rx.setVolume((uint8_t)((uint16_t)tv * i / 4)); delay(12); }
+  }
 }
 static void setMode(uint8_t nm) {
   uint8_t og = modeGroup();
@@ -4224,6 +4231,7 @@ void setup() {
   rx.setAudioMute(false);
   { uint8_t tv = chipVolume();                       // fade the sound in instead of switching it on
     for (int i = 1; i <= 8; i++) { rx.setVolume((uint8_t)((uint16_t)tv * i / 8)); delay(25); } }
+  bootDone = true;
   batLoadEvent();
   pollCharge();
   pollBattery();

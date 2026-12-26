@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.26
+- Pop when recalling MEM stations (and when changing band, mode or typing a frequency): the sound is now muted before the chip is reconfigured and fades back in once it has settled.
+
 ## 6.25
 - Power-on pop: the video showed two pops about 0.3 seconds apart. The radio chip was being powered up, then powered down and up again by the library. It is now powered up once, and changing FM stations or presets no longer power-cycles it either. The hardware mute pin option did nothing on this board and is removed.
 
