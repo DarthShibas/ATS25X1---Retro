@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.9"
+#define FW_VERSION "6.10"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -2180,7 +2180,7 @@ static const char *MENU_LABELS[MROWS] = {
   "CLOCK SYNC", "SYNC NOW", "TEMP UNITS", "TIME ZONE", "TOUCH CAL",
   "SCOPE SPEED", "GRAPH SCAN", "HW MUTE PIN", "SYNC EVERY", "SCREENSAVER",
   "", "WIFI CHANGE", "", "WEB PASSWORD", "WEB ADDRESS", "RDS ACCURACY", "", "AUTO LOCATION", "SEEK LEVEL", "FM SOUND", "", "", "BROWSER UPDATE", "SYSTEM INFO",
-  "", "", "", "", "", "", "SEEK SCAN", "SW GUIDE", "FIRMWARE UPDATE"};
+  "", "", "", "", "", "", "SEEK SCAN", "SW GUIDE", ""};
 static const uint8_t ENC_DIVS[3] = {2, 4, 8};
 static const char *CHG_NAMES[4] = {"OFF", "HIGH", "LOW", "AUTO"};
 static const char *SC_SPEED_NAMES[3] = {"FINE", "NORMAL", "FAST"};
@@ -2195,7 +2195,7 @@ static const uint8_t MENU_ORDER[MPAGES_ALL * MPAGE_ROWS] = {
   45, 46, 255, 255, 255,   // page 4  TOOLS
   2, 22, 10, 19, 24,       // page 5  SYSTEM
   12, 13, 14, 7, 8,        // page 6  ADVANCED
-  26, 47, 37, 28, 255};    // WIFI sub-menu: wifi change, firmware update (GitHub), browser update, web password
+  26, 37, 28, 255, 255};   // WIFI sub-menu: wifi change, browser update, web password
 static const char *MENU_PAGE_NAMES[MPAGES_ALL] = {"DISPLAY", "RADIO", "CLOCK", "TOOLS", "SYSTEM", "ADVANCED", "WIFI"};
 static int menuSlot(uint8_t id) { for (int s = 0; s < MPAGES_ALL * MPAGE_ROWS; s++) if (MENU_ORDER[s] == id) return s; return -1; }
 static void drawMenuRow(uint8_t id) {
@@ -2214,7 +2214,6 @@ static void drawMenuRow(uint8_t id) {
     case 37: menuWide(y, "START", false); return;
     case 38: menuWide(y, "OPEN", false); return;
     case 45: menuWide(y, "RUN", false); return;
-    case 47: menuWide(y, "CHECK", false); return;
     case 46: menuWide(y, swGuide ? "ON" : "OFF", swGuide); return;
     case 17: menuWide(y, unitsF ? "FAHRENHEIT" : "CELSIUS", false); return;
     case 19: menuWide(y, "RUN", false); return;
@@ -2280,8 +2279,9 @@ static void infoDraw(bool full) {                         // SYSTEM INFO screen 
     tft.fillRect(0, 0, 320, 20, C_PANEL);
     tft.drawFastHLine(0, 20, 320, C_BRASS);
     txt("SYSTEM INFO", 8, 10, 2, C_AMBER, C_PANEL, ML_DATUM);
-    drawKey(2, 196, 156, 40, "BACK", nullptr, false);
-    drawKey(162, 196, 156, 40, "RDS TEST", nullptr, false);
+    drawKey(2, 196, 78, 40, "BACK", nullptr, false);
+    drawKey(84, 196, 110, 40, "RDS TEST", nullptr, false);
+    drawKey(198, 196, 120, 40, "FW UPDATE", nullptr, false);
   }
   static const char *L[9] = {"FIRMWARE", "BUILD", "CHIP", "FLASH", "MEMORY", "UPTIME", "BATTERY", "TIME LEFT", "WIFI"};
   char v[9][40];
@@ -2418,7 +2418,6 @@ static void touchMenu(uint16_t x, uint16_t y) {
       case 38: if (!wide) return; screen = SCR_INFO; infoDraw(true); return;
       case 45: if (!wide) return; saveSettings(); enterMain(); seekScanStore(); return;
       case 46: if (!wide) return; swGuide ^= 1; dirty |= D_INFO; break;
-      case 47: if (!wide) return; saveSettings(); ghUpdate(); drawMenu(); return;
       case 26: if (!wide) return; startKb(); return;
       default: return;
     }
@@ -4012,7 +4011,7 @@ static void onTouch(uint16_t x, uint16_t y) {
       break;
     case SCR_SCOPE: touchScope(x, y); break;
     case SCR_KB:    touchKb(x, y); break;
-    case SCR_INFO:  if (y >= 196) { if (x >= 160) { screen = SCR_RDS; rdsDiagDraw(true); } else { screen = SCR_MENU; drawMenu(); } } break;
+    case SCR_INFO:  if (y >= 196) { if (x >= 196) { saveSettings(); ghUpdate(); infoDraw(true); } else if (x >= 82) { screen = SCR_RDS; rdsDiagDraw(true); } else { screen = SCR_MENU; drawMenu(); } } break;
     case SCR_RDS:   if (y >= 196) { screen = SCR_INFO; infoDraw(true); } break;
   }
 }

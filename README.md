@@ -89,7 +89,7 @@ esptool.py --chip esp32 --port YOUR-PORT --baud 460800 write_flash 0x0 ats25x1_b
 
 ## 2. Updating later (no cable)
 
-**On the radio itself:** MENU > WIFI > **FIRMWARE UPDATE**. The radio joins your saved home WiFi, tells you if a newer version exists, and installs it when you tap INSTALL. (Save your WiFi first under MENU > WIFI > WIFI CHANGE.)
+**On the radio itself:** MENU > **SYSTEM** key > **FW UPDATE**. The radio joins your saved home WiFi, tells you if a newer version exists, and installs it when you tap INSTALL. (Save your WiFi first under MENU > WIFI > WIFI CHANGE.)
 
 **From a browser:** use the steps below.
 
@@ -109,7 +109,7 @@ The new firmware is written to a spare area and only used if the whole upload wo
 In **MENU > WIFI** there is a small WiFi menu:
 - **WIFI CHANGE**: pick your home network and enter the password (on-screen keyboard). The **FORGET** key on the first keyboard screen removes the saved network.
 - **WEB PASSWORD**: choose your own password for the web page.
-- **FIRMWARE UPDATE**: the radio checks GitHub over your home WiFi and installs a newer version by itself.
+- **FW UPDATE** (on the SYSTEM screen, not in the WIFI menu): the radio checks GitHub over your home WiFi and installs a newer version by itself.
 - **BROWSER UPDATE**: opens the update page for uploading a file from a browser.
 
 Your home WiFi is used for the clock, weather and the update page. The password is stored on the radio, so only save a network you are happy to have stored there.

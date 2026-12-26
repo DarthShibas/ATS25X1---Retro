@@ -2,12 +2,13 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
-## 6.9
-- WIFI menu is now: WIFI CHANGE (FORGET key is on its keyboard screen), FIRMWARE UPDATE, BROWSER UPDATE (the old browser update), WEB PASSWORD. WIFI PAUSE was removed.
+## 6.10
+- FIRMWARE UPDATE (check GitHub and install) is the FW UPDATE key on the SYSTEM screen (MENU > SYSTEM).
+- WIFI menu is now: WIFI CHANGE (FORGET key is on its keyboard screen), BROWSER UPDATE (the old browser update), WEB PASSWORD. WIFI PAUSE was removed.
 
 ## 6.8
 - Shortwave guide now also shows which bands are likely open right now (day, dawn/dusk or night, from the sun's height at your location) and whether the frequency you are on is a good or poor choice. Switch it with MENU > TOOLS > SW GUIDE.
-- FIRMWARE UPDATE (MENU > WIFI): the radio joins your saved home WiFi, checks the newest release of this repository and, if it is newer, downloads and installs it itself. It asks before installing. A failed download leaves the current version running.
+- FIRMWARE UPDATE: the radio joins your saved home WiFi, checks the newest release of this repository and, if it is newer, downloads and installs it itself. It asks before installing. A failed download leaves the current version running.
 
 ## 6.7
 - The radio is silenced while the update screen is open, so there is no static or buzzing during an update. Sound returns when you press CANCEL.
