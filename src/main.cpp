@@ -25,6 +25,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <Preferences.h>
+#include "mika_icon.h"
 #include <TFT_eSPI.h>
 #include <SI4735.h>
 #include "driver/gpio.h"
@@ -56,7 +57,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.15"
+#define FW_VERSION "6.16"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -3959,6 +3960,11 @@ static void saverDraw() {
     saverSpr.setTextColor(C_DIM, C_BG);
     saverSpr.drawString("NO WEATHER YET", 4, 32, 2);
   }
+  saverSpr.setSwapBytes(true);
+  saverSpr.pushImage(SV_W - 4 - MIKA_SMALL_W, 1, MIKA_SMALL_W, MIKA_SMALL_W, (uint16_t *)MIKA_SMALL, MIKA_KEY);   // MIKA fox, version underneath
+  saverSpr.setTextDatum(TC_DATUM);
+  saverSpr.setTextColor(C_CREAM, C_BG);
+  saverSpr.drawString("V" FW_VERSION, SV_W - 4 - MIKA_SMALL_W / 2, 37, 2);
 }
 static void saverStart() {
   if (saverActive) return;
@@ -4174,9 +4180,6 @@ static void handleButton(uint32_t now) {
 }
 
 // ================================================================ SETUP / LOOP
-static void splashGlyph(int cx, int cy) {            // small picture for the special editions
-  drawWalker(tft, cx - 39, cy - 24, true, 0, 3, 5);                       // the theme character, triple size (78 x 48)
-}
 static void splash() {
   uint16_t panel = (theme == 4) ? RGB565(70, 44, 28) : C_BG;              // dark cocoa so the white text shows on the light SHIBA theme
   uint16_t titleC = (theme == 4) ? C_BRASS : C_AMBER;
@@ -4184,12 +4187,12 @@ static void splash() {
   tft.fillScreen(panel);
   tft.fillRect(12, 8, 296, 224, C_BRASS);
   tft.fillRect(16, 12, 288, 216, panel);
-  splashGlyph(160, 52);
+  tft.pushImage(160 - MIKA_BIG_W / 2, 18, MIKA_BIG_W, MIKA_BIG_W, (uint16_t *)MIKA_BIG, MIKA_KEY);   // MIKA fox on every boot screen
   tft.setTextSize(2);
   tft.setTextSize(1);
-  txt("MIKA", 160, 98, 4, subC, panel, MC_DATUM);
+  txt("MIKA", 160, 94, 4, subC, panel, MC_DATUM);
   tft.setTextSize(2);
-  txt("ATS25X1", 160, 134, 4, titleC, panel, MC_DATUM);
+  txt("ATS25X1", 160, 132, 4, titleC, panel, MC_DATUM);
   tft.setTextSize(1);
   static const char *TAGS[NTHEMES] = {"AUTUMN EDITION", "SPRING EDITION", "HAPPY HALLOWEEN EDITION", "FRIDAY THE 13TH EDITION", "SHIBA INU EDITION",
     "HAPPY HOLIDAYS EDITION", "NEON NIGHTS EDITION", "WINTER EDITION", "FM RDS   AM   SSB", "SUMMER EDITION", "SUNSET EDITION", "NIGHT EDITION", "NIGHT EDITION"};

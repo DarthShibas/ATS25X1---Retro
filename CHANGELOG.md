@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.16
+- The MIKA fox is on every boot screen (above the name) and on the screensaver next to the time and weather, with the version underneath. The boot screen no longer shows the theme character.
+
 ## 6.15
 - FW UPDATE now looks for new versions in the renamed GitHub repository (MIKA-ATS25X1). Versions before 6.15 still find updates through GitHub's automatic redirect.
 
