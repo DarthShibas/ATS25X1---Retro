@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.22
+- SYSTEM screen no longer flickers: a row is redrawn only when its text changes. The charge-pin millivolt number is gone from the battery row.
+
 ## 6.21
 - RDS TEST screen removed (RDS works). The SYSTEM screen keeps BACK and FW UPDATE.
 

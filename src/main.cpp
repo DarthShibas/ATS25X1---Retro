@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.21"
+#define FW_VERSION "6.22"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -2371,12 +2371,16 @@ static void infoDraw(bool full) {                         // SYSTEM INFO screen 
   { int n = 0; for (int k = 0; k < MEM_SLOTS; k++) if (mems[k].used) n++; snprintf(v[3], 40, "%d of %d stored", n, (int)MEM_SLOTS); }
   snprintf(v[4], 40, "%u KB free (low %u)", (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024));
   { uint32_t s = millis() / 1000; snprintf(v[5], 40, "%ud %02uh %02um %02us", (unsigned)(s / 86400), (unsigned)(s / 3600 % 24), (unsigned)(s / 60 % 60), (unsigned)(s % 60)); }
-  snprintf(v[6], 40, "%.2fV %u%% %s", batV, (unsigned)batP, charging ? "CHG" : "BATT"); { char t[24]; snprintf(t, sizeof t, " pin%umV", (unsigned)chgMv); strncat(v[6], t, 39 - strlen(v[6])); }
+  snprintf(v[6], 40, "%.2fV %u%% %s", batV, (unsigned)batP, charging ? "CHG" : "BATT");
   if (charging) snprintf(v[7], 40, "CHARGING");
   else if (batStepN >= 2 && batMsPerPct > 0) { int mn = (int)((float)batP * batMsPerPct / 60000.0f); snprintf(v[7], 40, "about %dh %02dm", mn / 60, mn % 60); }
   else snprintf(v[7], 40, "MEASURING ...");
   if (WiFi.status() == WL_CONNECTED) snprintf(v[8], 40, "%.14s %ddBm", WiFi.SSID().c_str(), (int)WiFi.RSSI()); else { wl_status_t ws = WiFi.status(); snprintf(v[8], 40, "%s", !wifiUp ? "OFF" : (ws == WL_NO_SSID_AVAIL ? "NETWORK NOT FOUND" : (ws == WL_CONNECT_FAILED ? "WRONG PASSWORD?" : (ws == WL_CONNECTION_LOST ? "LINK LOST" : "CONNECTING")))); }
+  static char prev[9][40];
+  if (full) memset(prev, 0, sizeof prev);
   for (int i = 0; i < 9; i++) {
+    if (!full && !strcmp(prev[i], v[i])) continue;           // only touch a row when its text changed: no flicker
+    strcpy(prev[i], v[i]);
     int y = 32 + i * 18;
     if (i == 0) { tft.fillRect(0, y - 8, 320, 16, C_BG); txt(v[0], 8, y, 2, C_AMBER, C_BG, ML_DATUM, 308); continue; }     // title line uses the full width
     if (full) txt(L[i], 8, y, 2, C_CREAM, C_BG, ML_DATUM);
