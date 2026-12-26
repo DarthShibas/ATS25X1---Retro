@@ -1,0 +1,19 @@
+# Release notes
+
+Each new version appears on the Releases page. Older versions are not kept.
+
+## 6.5 (clean-up)
+- Removed the alarm, the station log and the low-battery shutdown (and their menu rows, web page entries and saved settings). The low-battery warning message and the TIME LEFT estimate in SYSTEM INFO stay.
+- Removed leftover code from earlier versions (unused helper functions, a write-only variable, an unreachable live-charge row, old setting names). Menu pages are now DISPLAY, RADIO, CLOCK, TOOLS, SYSTEM, ADVANCED and the WIFI menu.
+
+## 6.0 - 6.4
+- Themes: Default, season themes, Sunset, Night Red, Night Green, Holidays, Halloween, FRI 13, Shiba Inu and more.
+- RDS TEST screen (MENU > SYSTEM > RDS TEST) shows the raw RDS data; RDS groups are now counted once each, so the quality indicator and the votes are real.
+- Charging bolt detected from the battery voltage (AUTO charge sense, the default); the charge pin of this board carries no signal.
+- Volume knob: press to select volume, it returns to tuning after 5 seconds (all timers are now safe against clock wrap-around).
+- Removed the old audio analyzer; the dial styles are Retro, Graph (band scan) and Trend (signal strength over time).
+- No built-in location or station names; weather starts once your location is found or entered.
+- GitHub builds `ats25x1_update_vX.Y.bin` (browser update) and `ats25x1_full_install_vX.Y.bin` (first USB install).
+
+## Earlier
+Versions before 6.0 are summarised in this list only: first custom firmware, FM RDS with voting and station names, scope and waterfall, WIFI update page with web password, backup and restore, seek scan, shortwave guide, Halloween and FRI 13 themes, SYSTEM INFO screen.
