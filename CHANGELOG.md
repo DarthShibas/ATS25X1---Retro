@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.11
+- WiFi transmit power is lowered during updates to reduce static from the speaker. If it is still there, try MENU > SYSTEM > HW MUTE PIN (HIGH, then LOW).
+
 ## 6.10
 - FIRMWARE UPDATE (check GitHub and install) is the FW UPDATE key on the SYSTEM screen (MENU > SYSTEM).
 - WIFI menu is now: WIFI CHANGE (FORGET key is on its keyboard screen), BROWSER UPDATE (the old browser update), WEB PASSWORD. WIFI PAUSE was removed.

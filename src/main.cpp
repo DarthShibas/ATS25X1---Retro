@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.10"
+#define FW_VERSION "6.11"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -3087,6 +3087,7 @@ static void startUpdateScreen() {
     txt(staSsid, 160, 124, 2, C_AMBER, C_BG, MC_DATUM);
     WiFi.mode(WIFI_STA);
     WiFi.begin(staSsid, staPass);
+    WiFi.setTxPower(WIFI_POWER_11dBm);                              // weaker WiFi transmitter = less buzz in the speaker
     uint32_t t0 = millis();
     while (WiFi.status() != WL_CONNECTED && millis() - t0 < 12000) delay(200);
     if (WiFi.status() == WL_CONNECTED) {
@@ -3105,6 +3106,7 @@ static void startUpdateScreen() {
   if (!updSta) {
     WiFi.mode(WIFI_AP);
     WiFi.softAP(updSsid, updPass, 1, 0, 1);                         // channel 1, visible, ONE client at a time
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);                             // keep this close to the radio: weaker transmitter = less buzz in the speaker
     snprintf(updUrl, sizeof updUrl, "http://%s", WiFi.softAPIP().toString().c_str());
   }
   webRoutes();
@@ -3500,6 +3502,7 @@ static void ghUpdate() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.begin(ss.c_str(), pp.c_str());
+  WiFi.setTxPower(WIFI_POWER_11dBm);
   { uint32_t t0 = millis(); while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(100); }
   if (WiFi.status() != WL_CONNECTED) {
     ghScreen("WIFI NOT CONNECTED", ss.c_str(), "check the password or the router", C_RED);
