@@ -130,7 +130,7 @@ bash make_update.sh
    It builds the firmware and puts a file like **ats25x1_update_vX.Y.bin** on your **Desktop**. That's the file you give the radio. (Not the `ats25x1_backup.bin` one! The radio will politely refuse that one.)
 
 ### 9b. Send it to the radio, the first time (radio's own WiFi)
-1. On the radio tap **MENU**, then the **WIFI** key, then **FIRMWARE UPDATE**. The screen shows a WiFi name, a password and a web address.
+1. On the radio tap **MENU**, then the **WIFI** key, then **BROWSER UPDATE**. The screen shows a WiFi name, a password and a web address.
 2. On your Mac click the **WiFi icon** at the top of the screen, pick **ATS25X1-UPDATE** and type the password from the radio. (If the Mac says "no internet", that's fine. Stay connected.)
 3. Open **Chrome, Edge, Firefox or Safari**. Type **http://192.168.4.1** in the address bar and press Return.
 4. Click **Choose File**, pick **ats25x1_update_vX.Y.bin** from the Desktop, then click **UPLOAD**.
@@ -140,13 +140,13 @@ bash make_update.sh
 ### 9c. Make it even easier (do this once): use your home WiFi
 On that same web page, scroll down to the **Home WiFi** box, type your home WiFi name and password, and click **Save**. Then on the radio tap **DONE RESTART**.
 
-From then on, when you open **FIRMWARE UPDATE** from the WIFI menu:
+From then on, when you open **BROWSER UPDATE** from the WIFI menu:
 - The radio joins your home WiFi by itself (your Mac never has to leave its normal WiFi).
 - On your Mac open **http://ats25x1.local** in your browser. (If that doesn't open, use the address the radio shows under "or http://...".)
 - The browser asks you to sign in. Type **radio** as the user name and the **8-digit PIN shown on the radio** as the password. (The PIN is new every time.)
 - Then pick the file and click UPLOAD, same as before.
 
-If your home WiFi is switched off or too far away, the radio just uses its own WiFi like in 9b. To change or forget the saved home WiFi use **WIFI SETUP** or **WIFI FORGET** in the WIFI menu.
+If your home WiFi is switched off or too far away, the radio just uses its own WiFi like in 9b. To change or forget the saved home WiFi use **WIFI CHANGE** in the WIFI menu (the FORGET key is on its first screen).
 
 **Good to know:** the update page closes itself after 10 minutes if you do nothing. If you change your mind, tap **CANCEL** on the radio and everything goes back to normal.
 
@@ -184,7 +184,7 @@ On the same update web page (Part 9b/9c), scroll to the **Radio settings** box. 
 
 ## Part 10: Your saved stations in a spreadsheet (optional, but fun)
 The radio can keep 36 saved stations ("presets"). You can copy them to your Mac, change them, and send them back.
-1. On the radio: **MENU > WIFI > FIRMWARE UPDATE**. Open the update page in your browser (Part 9).
+1. On the radio: **MENU > WIFI > BROWSER UPDATE**. Open the update page in your browser (Part 9).
 2. On the page, click **Download presets.csv**. A file lands in your **Downloads** folder.
 3. Open it with **Numbers** or **TextEdit**. Each line is a station: a slot number (1 to 36), a frequency in **kHz** (so 98.1 MHz is `98100`), and a mode (`FM`, `AM`, `LSB` or `USB`). Leave the frequency empty to erase a slot.
 4. Save it as **CSV** (in Numbers: File > Export To > CSV).

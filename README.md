@@ -89,13 +89,13 @@ esptool.py --chip esp32 --port YOUR-PORT --baud 460800 write_flash 0x0 ats25x1_b
 
 ## 2. Updating later (no cable)
 
-**On the radio itself:** MENU > TOOLS > **GITHUB UPDATE**. The radio joins your saved home WiFi, tells you if a newer version exists, and installs it when you tap INSTALL. (Save your WiFi first under MENU > WIFI > WIFI SETUP.)
+**On the radio itself:** MENU > WIFI > **FIRMWARE UPDATE**. The radio joins your saved home WiFi, tells you if a newer version exists, and installs it when you tap INSTALL. (Save your WiFi first under MENU > WIFI > WIFI CHANGE.)
 
 **From a browser:** use the steps below.
 
 Every new version appears on the [Releases page](https://github.com/DarthShibas/ATS25X1---Retro/releases) as **`ats25x1_update_vX.Y.bin`**. (GitHub builds it automatically each time the code changes.)
 
-1. On the radio: **MENU > WIFI** key (bottom of the menu) > **FIRMWARE UPDATE**.
+1. On the radio: **MENU > WIFI** key (bottom of the menu) > **BROWSER UPDATE**.
 2. The screen shows the address to open.
    - **Radio's own WiFi (first time):** join the WiFi network **ATS25X1-UPDATE** on your computer or phone with the password shown on the radio, then open **http://192.168.4.1**.
    - **Your home WiFi (after you have saved it, see below):** the radio joins your WiFi by itself. Open **http://ats25x1.local**, or the address shown on the radio's screen.
@@ -107,11 +107,10 @@ The new firmware is written to a spare area and only used if the whole upload wo
 
 ### One-time WiFi setup
 In **MENU > WIFI** there is a small WiFi menu:
-- **WIFI SETUP**: pick your home network and enter the password (on-screen keyboard), or enter it on the update web page.
+- **WIFI CHANGE**: pick your home network and enter the password (on-screen keyboard). The **FORGET** key on the first keyboard screen removes the saved network.
 - **WEB PASSWORD**: choose your own password for the web page.
-- **WIFI FORGET**: forget the saved network.
-- **WIFI PAUSE**: turn WiFi off while on AM/SW/SSB, or allow it only while charging, to cut noise and save battery.
-- **FIRMWARE UPDATE**: opens the update page.
+- **FIRMWARE UPDATE**: the radio checks GitHub over your home WiFi and installs a newer version by itself.
+- **BROWSER UPDATE**: opens the update page for uploading a file from a browser.
 
 Your home WiFi is used for the clock, weather and the update page. The password is stored on the radio, so only save a network you are happy to have stored there.
 
@@ -119,7 +118,7 @@ Your home WiFi is used for the clock, weather and the update page. The password 
 
 ## 3. What you can do on the web page
 
-Open the same page as for updating (**MENU > WIFI > FIRMWARE UPDATE**, then the address above). Besides the firmware upload it has:
+Open the same page as for updating (**MENU > WIFI > BROWSER UPDATE**, then the address above). Besides the firmware upload it has:
 
 - **Radio settings:** every setting from the radio's menu (volume, brightness, theme, dial style, knob direction, RDS accuracy, clock and weather options and more). A change is saved right away. **RESTORE DEFAULT SETTINGS** resets them (stations and WiFi are kept).
 - **Presets:** download `presets.csv`, edit it in a spreadsheet (slot 1 to 36, frequency in kHz, mode FM/AM/LSB/USB), upload it back.

@@ -12,7 +12,7 @@
     Encoder turn        : tune  (or volume when VOL is selected)
     Encoder short press : switch between TUNE and VOL
     Encoder long press  : mute / unmute
-    MENU > WIFI > FIRMWARE UPDATE : update the firmware from any browser (Chrome, Edge, Firefox, Safari),
+    MENU > WIFI > BROWSER UPDATE : update the firmware from any browser (Chrome, Edge, Firefox, Safari),
                           over the radio's own WiFi or over your home WiFi (http://ats25x1.local)
     SCOPE (tap S-meter) : band sweep spectrum + waterfall, tap a signal to tune it
     MENU                : brightness, screen dimming, sleep timer, themes, AGC/attenuator, ...
@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.8"
+#define FW_VERSION "6.9"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -297,7 +297,6 @@ static char     callSign[6] = "";                     // call letters decoded fr
 static uint16_t piCand = 0;
 static uint8_t  piCnt = 0;
 static uint8_t  rdsQual = 0;                              // 0 weak, 1 fair, 2 good (RDS groups per second)
-static uint8_t  wifiPause = 0;                         // 0 never, 1 pause on AM/SW/SSB, 2 only while charging
 #define NAME_MAX 32
 struct NameEnt { uint16_t f; uint8_t user; char n[9]; };
 static NameEnt names[NAME_MAX];
@@ -500,11 +499,9 @@ static void loadSettings() {
   clkAuto  = prefs.getUChar("clkm", 2);                  // default: stay connected
   rdsQ     = prefs.getUChar("rdsq3", 1);
   autoLoc  = prefs.getUChar("aloc", 1) != 0;
-  wifiPause = prefs.getUChar("wpz", 0);
   seekLvl = prefs.getUChar("seekl", 1); if (seekLvl > 2) seekLvl = 1;
   fmSnd = prefs.getUChar("fmsnd", 0); if (fmSnd > 2) fmSnd = 0;
   swGuide = prefs.getUChar("swg", 1) & 1;
-  if (wifiPause > 2) wifiPause = 0;
   syncIdx  = prefs.getUChar("syncn", 0);                 // default: refresh every 5 minutes
   saverIdx = prefs.getUChar("saver", 0);
   tzIdx    = prefs.getUChar("tz", 0);
@@ -576,7 +573,6 @@ static void saveSettings() {
   prefs.putUChar("syncn", syncIdx);
   prefs.putUChar("rdsq3", rdsQ);
   prefs.putUChar("aloc", autoLoc ? 1 : 0);
-  prefs.putUChar("wpz", wifiPause);
   prefs.putUChar("seekl", seekLvl);
   prefs.putUChar("fmsnd", fmSnd);
   prefs.putUChar("swg", swGuide);
@@ -2154,8 +2150,6 @@ static const uint16_t SAVER_MINS[6] = {0, 2, 5, 10, 15, 30};
 static const char *SAVER_NAMES[6] = {"OFF", "2 MIN", "5 MIN", "10 MIN", "15 MIN", "30 MIN"};
 static bool wifiWanted() {                                   // is WiFi allowed to be on right now?
   if (!clkAuto) return false;
-  if (wifiPause == 1 && mode != M_FM) return false;          // quiet receiver on AM / SW / LW / SSB
-  if (wifiPause == 2 && !charging) return false;             // battery saver: only while charging
   return true;
 }
 static void wifiOff() {
@@ -2185,8 +2179,8 @@ static const char *MENU_LABELS[MROWS] = {
   "KNOB DIR", "KNOB STEPS", "BL POLARITY", "BFO LSB DIR", "BFO USB DIR",
   "CLOCK SYNC", "SYNC NOW", "TEMP UNITS", "TIME ZONE", "TOUCH CAL",
   "SCOPE SPEED", "GRAPH SCAN", "HW MUTE PIN", "SYNC EVERY", "SCREENSAVER",
-  "", "WIFI SETUP", "WIFI FORGET", "WEB PASSWORD", "WEB ADDRESS", "RDS ACCURACY", "WIFI PAUSE", "AUTO LOCATION", "SEEK LEVEL", "FM SOUND", "", "", "FIRMWARE UPDATE", "SYSTEM INFO",
-  "", "", "", "", "", "", "SEEK SCAN", "SW GUIDE", "GITHUB UPDATE"};
+  "", "WIFI CHANGE", "", "WEB PASSWORD", "WEB ADDRESS", "RDS ACCURACY", "", "AUTO LOCATION", "SEEK LEVEL", "FM SOUND", "", "", "BROWSER UPDATE", "SYSTEM INFO",
+  "", "", "", "", "", "", "SEEK SCAN", "SW GUIDE", "FIRMWARE UPDATE"};
 static const uint8_t ENC_DIVS[3] = {2, 4, 8};
 static const char *CHG_NAMES[4] = {"OFF", "HIGH", "LOW", "AUTO"};
 static const char *SC_SPEED_NAMES[3] = {"FINE", "NORMAL", "FAST"};
@@ -2198,10 +2192,10 @@ static const uint8_t MENU_ORDER[MPAGES_ALL * MPAGE_ROWS] = {
   0, 1, 3, 4, 255,         // page 1  DISPLAY (+ the SYSTEM key centred under the rows)
   5, 6, 33, 34, 30,        // page 2  RADIO
   15, 23, 16, 17, 18,      // page 3  CLOCK
-  45, 46, 47, 255, 255,    // page 4  TOOLS
+  45, 46, 255, 255, 255,   // page 4  TOOLS
   2, 22, 10, 19, 24,       // page 5  SYSTEM
   12, 13, 14, 7, 8,        // page 6  ADVANCED
-  26, 27, 28, 31, 37};     // WIFI sub-menu: setup, forget, web password, pause, firmware update
+  26, 47, 37, 28, 255};    // WIFI sub-menu: wifi change, firmware update (GitHub), browser update, web password
 static const char *MENU_PAGE_NAMES[MPAGES_ALL] = {"DISPLAY", "RADIO", "CLOCK", "TOOLS", "SYSTEM", "ADVANCED", "WIFI"};
 static int menuSlot(uint8_t id) { for (int s = 0; s < MPAGES_ALL * MPAGE_ROWS; s++) if (MENU_ORDER[s] == id) return s; return -1; }
 static void drawMenuRow(uint8_t id) {
@@ -2225,7 +2219,6 @@ static void drawMenuRow(uint8_t id) {
     case 17: menuWide(y, unitsF ? "FAHRENHEIT" : "CELSIUS", false); return;
     case 19: menuWide(y, "RUN", false); return;
     case 26: menuWide(y, wifiSaved ? "CHANGE" : "ENTER", false); return;
-    case 27: menuWide(y, "FORGET", false); return;
     case 32: menuWide(y, autoLoc ? "ON" : "OFF", autoLoc); return;
     case 28: { char t[20]; snprintf(t, sizeof t, "%.12s%s", webPin, strlen(webPin) > 12 ? ".." : ""); txt(t, 186, y + 11, 2, C_AMBER, C_BG, ML_DATUM, 130); return; }
     case 29: {
@@ -2254,7 +2247,6 @@ static void drawMenuRow(uint8_t id) {
     case 22: snprintf(v, sizeof v, "%s", HWM_NAMES[hwMuteMode]); break;
     case 23: snprintf(v, sizeof v, "%s", SYNC_NAMES[syncIdx]); break;
     case 24: snprintf(v, sizeof v, "%s", SAVER_NAMES[saverIdx]); break;
-    case 31: snprintf(v, sizeof v, "%s", wifiPause == 0 ? "NEVER" : (wifiPause == 1 ? "AM/SW/SSB" : "BATTERY")); break;
     case 33: snprintf(v, sizeof v, "%s", SEEK_NAMES[seekLvl]); break;
     case 34: snprintf(v, sizeof v, "%s", fmSnd == 2 ? "AUTO MONO" : (fmSnd ? "MONO" : "AUTO ST")); break;
     case 30: snprintf(v, sizeof v, "%s", rdsQ == 0 ? "FAST" : (rdsQ == 1 ? "NORMAL" : "STRICT")); break;
@@ -2406,7 +2398,6 @@ static void touchMenu(uint16_t x, uint16_t y) {
         } break;
       case 23: if (!dir) return; { int v = (int)syncIdx + dir; if (v < 0) v = 0; if (v > 4) v = 4; syncIdx = (uint8_t)v; syncNextAt = millis() + (uint32_t)SYNC_MINS[syncIdx] * 60000UL; } break;
       case 24: if (!dir) return; { int v = (int)saverIdx + dir; if (v < 0) v = 0; if (v > 5) v = 5; saverIdx = (uint8_t)v; } break;
-      case 31: if (!dir) return; { int v = (int)wifiPause + dir; if (v < 0) v = 0; if (v > 2) v = 2; wifiPause = (uint8_t)v; } break;
       case 32: if (!wide) return; autoLoc = !autoLoc; if (autoLoc) { locDone = false; syncNextAt = millis() + 1500; } break;
       case 33: if (!dir) return; { int v = (int)seekLvl + dir; if (v < 0) v = 0; if (v > 2) v = 2; seekLvl = (uint8_t)v; } break;
       case 34: if (!dir) return; { int v = (int)fmSnd + dir; if (v < 0) v = 0; if (v > 2) v = 2; fmSnd = (uint8_t)v; applyFmSound(); } break;
@@ -2429,12 +2420,6 @@ static void touchMenu(uint16_t x, uint16_t y) {
       case 46: if (!wide) return; swGuide ^= 1; dirty |= D_INFO; break;
       case 47: if (!wide) return; saveSettings(); ghUpdate(); drawMenu(); return;
       case 26: if (!wide) return; startKb(); return;
-      case 27: if (!wide) return;
-        prefs.remove("wssid"); prefs.remove("wpass"); wifiSaved = false;
-        if (syState == SY_IDLE) wifiOff();
-        drawMenuRow(26);
-        txt("HOME WIFI FORGOTTEN", 160, 10, 2, C_RED, C_PANEL, MC_DATUM, 200);
-        return;
       default: return;
     }
     drawMenuRow(id);
@@ -2464,7 +2449,8 @@ static void kbDraw() {
   tft.fillScreen(C_BG);
   tft.fillRect(0, 0, 320, 20, C_PANEL);
   tft.drawFastHLine(0, 20, 320, C_BRASS);
-  txt(kbStage == 0 ? "HOME WIFI NAME" : (kbStage == 1 ? "HOME WIFI PASSWORD" : "NEW WEB PASSWORD (8+)"), 8, 10, 2, C_AMBER, C_PANEL, ML_DATUM, 270);
+  if (kbStage == 0 && wifiSaved) drawKey(176, 1, 96, 18, "FORGET", nullptr, false);
+  txt(kbStage == 0 ? "WIFI NAME" : (kbStage == 1 ? "HOME WIFI PASSWORD" : "NEW WEB PASSWORD (8+)"), 8, 10, 2, C_AMBER, C_PANEL, ML_DATUM, 270);
   txt("X", 304, 10, 2, C_RED, C_PANEL, MC_DATUM);
   kbField();
   for (int i = 0; i < 40; i++) {
@@ -2492,6 +2478,14 @@ static void startKbPass() {
 static void touchKb(uint16_t x, uint16_t y) {
   size_t maxLen = (kbStage == 0) ? 32 : (kbStage == 1 ? 63 : 20);
   size_t n = strlen(kbBuf);
+  if (y < 20 && kbStage == 0 && wifiSaved && x >= 176 && x < 274) {          // FORGET the saved home WiFi
+    prefs.remove("wssid"); prefs.remove("wpass"); wifiSaved = false;
+    if (syState == SY_IDLE) wifiOff();
+    if (menuPage >= MPAGES) menuPage = menuPrev;
+    screen = SCR_MENU; drawMenu();
+    txt("HOME WIFI FORGOTTEN", 160, 10, 2, C_RED, C_PANEL, MC_DATUM, 200);
+    return;
+  }
   if (y < 20) { if (x >= 280) { if (menuPage >= MPAGES) menuPage = menuPrev; screen = SCR_MENU; drawMenu(); } return; }
   if (y >= 52 && y < 188) {
     int r = (y - 52) / 34, c = x / 32;
@@ -2589,7 +2583,7 @@ var F=[['vol','Volume (0-30)','n',0,30],['bright','Screen brightness (1-10)','n'
 ['kflip','Knob direction',['Normal','Flipped']],['encd','Knob pulses per click',[[2,'2'],[4,'4'],[8,'8']]],
 ['blhi','Backlight polarity',['Low = on','High = on']],['bfoL','LSB fine-tune direction',['Normal','Flipped']],['bfoU','USB fine-tune direction',['Normal','Flipped']],
 ['chg','Charge sense',['Off','High = charging','Low = charging','Auto']],['batK','Battery voltage adjust (percent)','n',50,150],
-['clka','Clock and weather WiFi',['Off','Sync every few minutes','Always connected']],['syncm','Sync every',[[0,'5 min'],[1,'10 min'],[2,'15 min'],[3,'30 min'],[4,'60 min']]],['saver','Screensaver after',['Off','2 min','5 min','10 min','15 min','30 min']],['unitf','Temperature units',['Celsius','Fahrenheit']],['aloc','Automatic location and time zone',['Off','On']],['wpz','Pause WiFi',['Never','On AM / SW / SSB','Unless charging']],['rdsq','RDS accuracy',['Fast','Normal','Strict']],['seekl','Seek sensitivity',['Sensitive','Normal','Strict']],['fmsnd','FM sound',['Auto stereo','Always mono','Auto mono (weak signal)']],['swg','Shortwave station guide',['Off','On']],['tz','Time zone',['Eastern','Central','Mountain','Pacific','UTC']]];
+['clka','Clock and weather WiFi',['Off','Sync every few minutes','Always connected']],['syncm','Sync every',[[0,'5 min'],[1,'10 min'],[2,'15 min'],[3,'30 min'],[4,'60 min']]],['saver','Screensaver after',['Off','2 min','5 min','10 min','15 min','30 min']],['unitf','Temperature units',['Celsius','Fahrenheit']],['aloc','Automatic location and time zone',['Off','On']],['rdsq','RDS accuracy',['Fast','Normal','Strict']],['seekl','Seek sensitivity',['Sensitive','Normal','Strict']],['fmsnd','FM sound',['Auto stereo','Always mono','Auto mono (weak signal)']],['swg','Shortwave station guide',['Off','On']],['tz','Time zone',['Eastern','Central','Mountain','Pacific','UTC']]];
 function sset(k,v){var x=new XMLHttpRequest();x.open('POST','/settings');x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
 x.onload=function(){document.getElementById('smsg').textContent=x.responseText;};x.onerror=function(){document.getElementById('smsg').textContent='Connection error';};x.send(k+'='+encodeURIComponent(v));}
 function setclk(){var d=new Date(),x=new XMLHttpRequest();x.open('POST','/time');x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');x.onload=function(){document.getElementById('smsg').textContent=x.responseText;sload();};x.send('epoch='+Math.floor(d.getTime()/1000)+'&lh='+d.getHours()+'&lm='+d.getMinutes());}
@@ -2705,7 +2699,7 @@ static void onUpdateUpload() {
 }
 static void onUpdateDone() {
   if (needAuth()) return;
-  if (screen != SCR_UPDATE) { webSrv.send(403, "text/plain", "To update the firmware, tap MENU > WIFI > FIRMWARE UPDATE on the radio first, then upload again."); return; }
+  if (screen != SCR_UPDATE) { webSrv.send(403, "text/plain", "To update the firmware, tap MENU > WIFI > BROWSER UPDATE on the radio first, then upload again."); return; }
   webSrv.sendHeader("Connection", "close");
   if (updFailed || Update.hasError()) webSrv.send(500, "text/plain", "UPDATE FAILED. The radio keeps its old firmware. Check you chose firmware.bin and try again.");
   else webSrv.send(200, "text/plain", "UPDATE OK. The radio is restarting. You can close this page.");
@@ -2907,9 +2901,9 @@ static void onSettingsGet() {
   char j[2200];
   snprintf(j, sizeof j,
     "{\"vol\":%u,\"bright\":%u,\"dim\":%u,\"theme\":%u,\"dial\":%u,\"att\":%u,\"amBw\":%u,\"ssbBw\":%u,\"batK\":%d,"
-    "\"chg\":%u,\"kflip\":%u,\"encd\":%u,\"blhi\":%u,\"bfoL\":%u,\"bfoU\":%u,\"clka\":%u,\"unitf\":%u,\"tz\":%u,\"scsp\":%u,\"ascan\":%u,\"hwm\":%u,\"syncm\":%u,\"saver\":%u,\"aloc\":%u,\"wpz\":%u,\"rdsq\":%u,\"seekl\":%u,\"fmsnd\":%u,\"swg\":%u,\"time\":\"%s\",\"tsrc\":\"%s\",\"sync\":\"%s\",\"wx\":\"%s\"}",
+    "\"chg\":%u,\"kflip\":%u,\"encd\":%u,\"blhi\":%u,\"bfoL\":%u,\"bfoU\":%u,\"clka\":%u,\"unitf\":%u,\"tz\":%u,\"scsp\":%u,\"ascan\":%u,\"hwm\":%u,\"syncm\":%u,\"saver\":%u,\"aloc\":%u,\"rdsq\":%u,\"seekl\":%u,\"fmsnd\":%u,\"swg\":%u,\"time\":\"%s\",\"tsrc\":\"%s\",\"sync\":\"%s\",\"wx\":\"%s\"}",
     vol, bright, dimIdx, theme, (dialStyle == 3 ? 2 : dialStyle), attIdx, amBwIdx, ssbBwIdx, (int)lroundf(batScale * 100.0f),
-    chgMode, knobFlip ? 1 : 0, encDiv, blActiveHigh ? 1 : 0, bfoFlipL ? 1 : 0, bfoFlipU ? 1 : 0, clkAuto, unitsF, tzIdx, scSpeed, anScan, hwMuteMode, syncIdx, saverIdx, autoLoc ? 1 : 0, wifiPause, rdsQ, seekLvl, fmSnd, swGuide, tb, tsrc, syInfo, wxs);
+    chgMode, knobFlip ? 1 : 0, encDiv, blActiveHigh ? 1 : 0, bfoFlipL ? 1 : 0, bfoFlipU ? 1 : 0, clkAuto, unitsF, tzIdx, scSpeed, anScan, hwMuteMode, syncIdx, saverIdx, autoLoc ? 1 : 0, rdsQ, seekLvl, fmSnd, swGuide, tb, tsrc, syInfo, wxs);
   webSrv.send(200, "application/json", j);
 }
 static bool argInt(const char *k, int lo, int hi, int &out) {
@@ -2925,7 +2919,7 @@ static void onSettingsSave() {
   if (webSrv.hasArg("reset")) {                                    // defaults (stations, WiFi, calibration are kept)
     bright = 8; dimIdx = 3; theme = THEME_DEFAULT; dialStyle = 0; scSpeed = 1; anScan = 3; hwMuteMode = 0; attIdx = 0; amBwIdx = 1; ssbBwIdx = 1; batScale = 1.0f;
     chgMode = 3; knobFlip = (ENC_FLIP_DEFAULT != 0); encDiv = ENC_STEPS_DEFAULT; blActiveHigh = (BL_ACTIVE_HIGH_DEFAULT != 0);
-    bfoFlipL = false; bfoFlipU = false; clkAuto = 2; syncIdx = 0; saverIdx = 0; autoLoc = true; wifiPause = 0; seekLvl = 1; fmSnd = 0; swGuide = 1; rdsQ = 1; unitsF = 1; tzIdx = 0; vol = 18; muted = false;
+    bfoFlipL = false; bfoFlipU = false; clkAuto = 2; syncIdx = 0; saverIdx = 0; autoLoc = true; seekLvl = 1; fmSnd = 0; swGuide = 1; rdsQ = 1; unitsF = 1; tzIdx = 0; vol = 18; muted = false;
     applyTheme(theme); blSet(bright); applyGain(); applyVolume(); pollCharge();
     setenv("TZ", TZ_STR[tzIdx], 1); tzset();
     saveSettings();
@@ -2958,7 +2952,6 @@ static void onSettingsSave() {
   if (argInt("clka", 0, 2, v))        { clkAuto = (uint8_t)v; if (clkAuto) syncNextAt = millis() + 1500; }
   if (argInt("syncm", 0, 4, v))       syncIdx = (uint8_t)v;
   if (argInt("aloc", 0, 1, v))        { autoLoc = (v != 0); if (autoLoc) { locDone = false; syncNextAt = millis() + 1500; } }
-  if (argInt("wpz", 0, 2, v))         wifiPause = (uint8_t)v;
   if (argInt("seekl", 0, 2, v))       seekLvl = (uint8_t)v;
   if (argInt("fmsnd", 0, 2, v))       { fmSnd = (uint8_t)v; applyFmSound(); }
   if (argInt("swg", 0, 1, v))         { swGuide = (uint8_t)v; dirty |= D_INFO; }
@@ -3035,7 +3028,7 @@ static void onWifiSave() {
     prefs.putString("wssid", ssid);
     prefs.putString("wpass", pass);
     wifiSaved = true;
-    if (screen == SCR_UPDATE) webSrv.send(200, "text/plain", "Saved. On the radio tap CANCEL, then open FIRMWARE UPDATE again. It will join your home WiFi.");
+    if (screen == SCR_UPDATE) webSrv.send(200, "text/plain", "Saved. On the radio tap CANCEL, then open BROWSER UPDATE again. It will join your home WiFi.");
     else { webSrv.send(200, "text/plain", "Saved. The radio is joining that WiFi now - this page will stop answering until you open ats25x1.local again."); wifiNewCreds = true; }
   }
 }
@@ -3501,7 +3494,7 @@ static void ghUpdate() {
   auto finish = [&]() { wifiOff(); audioSweepMute(false); uiSpritesBack(); lastActivity = millis(); };
   String ss = prefs.getString("wssid", ""), pp = prefs.getString("wpass", "");
   if (!ss.length()) {
-    ghScreen("NO HOME WIFI SAVED", "MENU > WIFI > WIFI SETUP", "save your WiFi first", C_RED);
+    ghScreen("NO HOME WIFI SAVED", "MENU > WIFI > WIFI CHANGE", "save your WiFi first", C_RED);
     ghKeys("BACK", nullptr, 60000); finish(); return;
   }
   ghScreen("CONNECTING ...", ss.c_str(), nullptr, C_AMBER);
