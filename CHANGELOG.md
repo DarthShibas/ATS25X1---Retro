@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.7
+- The radio is silenced while the update screen is open, so there is no static or buzzing during an update. Sound returns when you press CANCEL.
+
 ## 6.6
 - Stations that cycle or scroll their name through the 8 letters (for example NORTHEAST, PUBLIC, RADIO) now show the collected words as one scrolling line instead of a label that jumps. It is detected after four name changes within 20 seconds. RDS TEST shows the collected line on the LABEL row.
 

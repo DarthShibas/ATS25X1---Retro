@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.6"
+#define FW_VERSION "6.7"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -3044,6 +3044,7 @@ static void webStopNormal() {
 }
 static void startUpdateScreen() {
   saveSettings();
+  audioSweepMute(true);                                             // no static from the radio chip while WiFi and flash writing run
   if (dialOk) { dialSpr.deleteSprite(); dialOk = false; }           // free RAM for WiFi
   tickAllowed = false;
   tickFree();
@@ -3108,6 +3109,7 @@ static void cancelUpdate(bool restart) {
   syState = SY_IDLE;
   updSta = false; updForceAp = false;
   uiSpritesBack();
+  audioSweepMute(false);                                            // sound back on
   lastActivity = millis();
   enterMain();
 }
