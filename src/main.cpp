@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.19"
+#define FW_VERSION "6.20"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -520,7 +520,7 @@ static void loadSettings() {
   seekLvl = prefs.getUChar("seekl", 1); if (seekLvl > 2) seekLvl = 1;
   fmSnd = prefs.getUChar("fmsnd", 0); if (fmSnd > 2) fmSnd = 0;
   swGuide = prefs.getUChar("swg", 1) & 1;
-  syncIdx  = prefs.getUChar("syncn", 0);                 // default: refresh every 5 minutes
+  syncIdx  = 3;                                          // clock and weather refresh every 30 minutes (automatic)
   saverIdx = prefs.getUChar("saver", 0);
   tzIdx    = prefs.getUChar("tz", 0);
   unitsF   = prefs.getUChar("unitf", 1);
@@ -561,7 +561,6 @@ static void loadSettings() {
   if (tzIdx > 4) tzIdx = 0;
   if (rdsQ > 2) rdsQ = 1;
   if (clkAuto > 2) clkAuto = 2;
-  if (syncIdx > 4) syncIdx = 0;
   if (saverIdx > 5) saverIdx = 0;
   if (unitsF > 1) unitsF = 1;
   if (amBwIdx > 6) amBwIdx = 1;
@@ -588,7 +587,6 @@ static void saveSettings() {
   prefs.putUChar("encd", encDiv);
   prefs.putUChar("chg3", chgMode);
   prefs.putUChar("clkm", clkAuto);
-  prefs.putUChar("syncn", syncIdx);
   prefs.putUChar("rdsq3", rdsQ);
   prefs.putUChar("aloc", autoLoc ? 1 : 0);
   prefs.putUChar("seekl", seekLvl);
@@ -868,7 +866,6 @@ static void tuneFromDial(uint16_t x) {
   markSave();
 }
 static const uint8_t SEEK_R[3] = {10, 15, 22}, SEEK_S[3] = {3, 6, 9};
-static const char *SEEK_NAMES[3] = {"SENSITIVE", "NORMAL", "STRICT"};
 static bool seekRead(uint8_t &r, uint8_t &s) {
   rx.getCurrentReceivedSignalQuality();
   r = rx.getCurrentRSSI(); s = rx.getCurrentSNR();
@@ -2268,8 +2265,6 @@ static uint8_t syState = SY_IDLE;
 static uint32_t syT0 = 0;
 static bool syManual = false;
 static const uint8_t SYNC_MINS[5] = {5, 10, 15, 30, 60};
-static const char *SYNC_NAMES[5] = {"5 MIN", "10 MIN", "15 MIN", "30 MIN", "60 MIN"};
-static const char *CLK_NAMES[3] = {"OFF", "SYNC", "ALWAYS"};
 static const uint16_t SAVER_MINS[6] = {0, 2, 5, 10, 15, 30};
 static const char *SAVER_NAMES[6] = {"OFF", "2 MIN", "5 MIN", "10 MIN", "15 MIN", "30 MIN"};
 static bool wifiWanted() {                                   // is WiFi allowed to be on right now?
@@ -2287,8 +2282,8 @@ static void wifiOff() {
 #define MROW_PITCH 33
 #define MPAGE_ROWS 5
 #define MROWS      48
-#define MPAGES     6                  // pages you flip through
-#define MPAGES_ALL 7                  // + the WIFI sub-menu (opened by the WIFI key at the bottom)
+#define MPAGES     3                  // pages you flip through
+#define MPAGES_ALL 4                  // + the WIFI sub-menu (opened by the WIFI key at the bottom)
 static void runCalibration() {
   tft.fillScreen(C_BG);
   txt("TOUCH CALIBRATION", 160, 90, 4, C_AMBER, C_BG, MC_DATUM);
@@ -2300,28 +2295,20 @@ static void runCalibration() {
 }
 static const char *MENU_LABELS[MROWS] = {
   "BRIGHTNESS", "DIM SCREEN", "SLEEP TIMER", "THEME", "DIAL STYLE",
-  "FILTER BW", "AGC / ATT", "BATTERY CAL", "CHARGE SENSE", "NIGHT DIM",
-  "KNOB DIR", "KNOB STEPS", "BL POLARITY", "BFO LSB DIR", "BFO USB DIR",
-  "CLOCK SYNC", "SYNC NOW", "TEMP UNITS", "TIME ZONE", "TOUCH CAL",
-  "SCOPE SPEED", "GRAPH SCAN", "HW MUTE PIN", "SYNC EVERY", "SCREENSAVER",
-  "", "WIFI CHANGE", "", "WEB PASSWORD", "WEB ADDRESS", "RDS ACCURACY", "", "AUTO LOCATION", "SEEK LEVEL", "FM SOUND", "", "", "BROWSER UPDATE", "SYSTEM INFO",
+  "FILTER BW", "AGC / ATT", "", "", "NIGHT DIM",
+  "", "", "", "", "",
+  "", "", "TEMP UNITS", "", "",
+  "", "", "", "", "SCREENSAVER",
+  "", "WIFI CHANGE", "", "WEB PASSWORD", "", "", "", "", "", "", "", "", "BROWSER UPDATE", "",
   "", "", "", "", "", "", "SEEK SCAN", "SW GUIDE", "PRESET SCAN"};
-static const uint8_t ENC_DIVS[3] = {2, 4, 8};
-static const char *CHG_NAMES[4] = {"OFF", "HIGH", "LOW", "AUTO"};
-static const char *SC_SPEED_NAMES[3] = {"FINE", "NORMAL", "FAST"};
-static const char *ANSCAN_NAMES[5] = {"OFF", "ONCE", "30 SEC", "60 SEC", "LIVE"};
-static const char *HWM_NAMES[3] = {"OFF", "HIGH", "LOW"};
 static void menuWide(int y, const char *label, bool active) { drawKey(186, y, 130, 22, label, nullptr, active); }
 // menu order: rows are grouped by page (255 = empty); the numbers are the row ids used by the code below
 static const uint8_t MENU_ORDER[MPAGES_ALL * MPAGE_ROWS] = {
   0, 1, 3, 4, 255,         // page 1  DISPLAY (+ the SYSTEM key centred under the rows)
-  5, 6, 33, 34, 30,        // page 2  RADIO
-  15, 23, 16, 17, 18,      // page 3  CLOCK
-  45, 47, 46, 9, 255,      // page 4  TOOLS
-  2, 22, 10, 19, 24,       // page 5  SYSTEM
-  12, 13, 14, 7, 8,        // page 6  ADVANCED
+  5, 6, 45, 47, 46,        // page 2  RADIO: filter, gain, seek scan, preset scan, shortwave guide
+  9, 24, 2, 17, 255,       // page 3  SETTINGS: night dim, screensaver, sleep timer, temperature units
   26, 37, 28, 255, 255};   // WIFI sub-menu: wifi change, browser update, web password
-static const char *MENU_PAGE_NAMES[MPAGES_ALL] = {"DISPLAY", "RADIO", "CLOCK", "TOOLS", "SYSTEM", "ADVANCED", "WIFI"};
+static const char *MENU_PAGE_NAMES[MPAGES_ALL] = {"DISPLAY", "RADIO", "SETTINGS", "WIFI"};
 static int menuSlot(uint8_t id) { for (int s = 0; s < MPAGES_ALL * MPAGE_ROWS; s++) if (MENU_ORDER[s] == id) return s; return -1; }
 static void drawMenuRow(uint8_t id) {
   int slot = menuSlot(id);
@@ -2331,28 +2318,14 @@ static void drawMenuRow(uint8_t id) {
   tft.fillRect(0, y - 3, 320, 28, C_BG);
   txt(MENU_LABELS[id], 8, y + 11, 2, C_CREAM, C_BG, ML_DATUM);
   switch (id) {
-    case 10: menuWide(y, knobFlip ? "FLIPPED" : "NORMAL", knobFlip); return;
-    case 12: menuWide(y, blActiveHigh ? "HIGH = ON" : "LOW = ON", false); return;
-    case 13: menuWide(y, bfoFlipL ? "FLIPPED" : "NORMAL", bfoFlipL); return;
-    case 14: menuWide(y, bfoFlipU ? "FLIPPED" : "NORMAL", bfoFlipU); return;
-    case 16: menuWide(y, "RUN", false); return;
     case 37: menuWide(y, "START", false); return;
-    case 38: menuWide(y, "OPEN", false); return;
     case 45: menuWide(y, "RUN", false); return;
     case 47: menuWide(y, psOn ? "STOP" : "RUN", psOn); return;
     case 9: menuWide(y, nightDim ? "ON" : "OFF", nightDim); return;
     case 46: menuWide(y, swGuide ? "ON" : "OFF", swGuide); return;
     case 17: menuWide(y, unitsF ? "FAHRENHEIT" : "CELSIUS", false); return;
-    case 19: menuWide(y, "RUN", false); return;
     case 26: menuWide(y, wifiSaved ? "CHANGE" : "ENTER", false); return;
-    case 32: menuWide(y, autoLoc ? "ON" : "OFF", autoLoc); return;
     case 28: { char t[20]; snprintf(t, sizeof t, "%.12s%s", webPin, strlen(webPin) > 12 ? ".." : ""); txt(t, 186, y + 11, 2, C_AMBER, C_BG, ML_DATUM, 130); return; }
-    case 29: {
-      char a[24];
-      if (WiFi.status() == WL_CONNECTED) snprintf(a, sizeof a, "%s", WiFi.localIP().toString().c_str()); else snprintf(a, sizeof a, "NOT CONNECTED");
-      txt(a, 186, y + 11, 2, C_AMBER, C_BG, ML_DATUM, 130);
-      return;
-    }
     default: break;
   }
   char v[16];
@@ -2364,19 +2337,8 @@ static void drawMenuRow(uint8_t id) {
     case 4: snprintf(v, sizeof v, "%s", dialStyle == 3 ? "TREND" : (dialStyle ? (theme == 3 ? "BLOOD" : "GRAPH") : "CLASSIC")); break;
     case 5: snprintf(v, sizeof v, "%s", mode == M_FM ? "AUTO" : (mode == M_AM ? AM_BW_NAMES[amBwIdx] : SSB_BW_NAMES[ssbBwIdx])); break;
     case 6: snprintf(v, sizeof v, "%s", ATT_NAMES[attIdx]); break;
-    case 7: snprintf(v, sizeof v, "%.2fV", readBatteryV()); break;
-    case 8: snprintf(v, sizeof v, "%s", CHG_NAMES[chgMode]); break;
-    case 11: snprintf(v, sizeof v, "%u", encDiv); break;
-    case 20: snprintf(v, sizeof v, "%s", SC_SPEED_NAMES[scSpeed]); break;
-    case 21: snprintf(v, sizeof v, "%s", ANSCAN_NAMES[anScan]); break;
-    case 15: snprintf(v, sizeof v, "%s", CLK_NAMES[clkAuto]); break;
-    case 22: snprintf(v, sizeof v, "%s", HWM_NAMES[hwMuteMode]); break;
-    case 23: snprintf(v, sizeof v, "%s", SYNC_NAMES[syncIdx]); break;
     case 24: snprintf(v, sizeof v, "%s", SAVER_NAMES[saverIdx]); break;
-    case 33: snprintf(v, sizeof v, "%s", SEEK_NAMES[seekLvl]); break;
-    case 34: snprintf(v, sizeof v, "%s", fmSnd == 2 ? "AUTO MONO" : (fmSnd ? "MONO" : "AUTO ST")); break;
-    case 30: snprintf(v, sizeof v, "%s", rdsQ == 0 ? "FAST" : (rdsQ == 1 ? "NORMAL" : "STRICT")); break;
-    default: snprintf(v, sizeof v, "%s", TZ_NAMES[tzIdx]); break;        // 18
+    default: v[0] = 0; break;
   }
   drawKey(186, y, 34, 22, "-", nullptr, false);
   txt(v, 251, y + 11, 2, C_AMBER, C_BG, MC_DATUM, 58);
@@ -2496,55 +2458,12 @@ static void touchMenu(uint16_t x, uint16_t y) {
         drawMenu();
         return;
       case 4: if (!dir) return; { static const uint8_t DS[3] = {0, 1, 3}; int k = (dialStyle == 3) ? 2 : (dialStyle == 1 ? 1 : 0); k = (k + 3 + dir) % 3; dialStyle = DS[k]; } dirty |= D_DIAL; break;
-      case 20: if (!dir) return; { int v = (int)scSpeed + dir; if (v < 0) v = 0; if (v > 2) v = 2; scSpeed = (uint8_t)v; } break;
-      case 21: if (!dir) return; { int v = (int)anScan + dir; if (v < 0) v = 0; if (v > 4) v = 4; anScan = (uint8_t)v; bgNext = millis() + 2000; } break;
-      case 22: if (!dir) return; { int v = (int)hwMuteMode + dir; if (v < 0) v = 0; if (v > 2) v = 2; hwMuteMode = (uint8_t)v; hwMute(false); } break;
       case 5: if (!dir) return; changeBandwidth(dir); break;
       case 6: if (!dir) return; { int v = (int)attIdx + dir; if (v < 0) v = 0; if (v > 6) v = 6; attIdx = (uint8_t)v; applyGain(); } break;
-      case 7: if (!dir) return;
-        batScale += dir * 0.01f;
-        if (batScale < 0.5f) batScale = 0.5f;
-        if (batScale > 1.5f) batScale = 1.5f;
-        batV = 0;                                             // force a refresh on return
-        break;
-      case 8: if (!dir) return; { int v = (int)chgMode + dir; if (v < 0) v = 0; if (v > 3) v = 3; chgMode = (uint8_t)v; pollCharge(); drawMenuRow(9); } break;
-      case 10: if (!wide) return; knobFlip = !knobFlip; break;
-      case 11: if (!dir) return; {
-          int k = 2;
-          for (int q = 0; q < 3; q++) if (ENC_DIVS[q] == encDiv) k = q;
-          k += dir; if (k < 0) k = 0; if (k > 2) k = 2;
-          encDiv = ENC_DIVS[k];
-          noInterrupts(); encAcc = 0; interrupts();
-        } break;
-      case 12: if (!wide) return; blActiveHigh = !blActiveHigh; blSet(bright); break;
-      case 13: if (!wide) return; bfoFlipL = !bfoFlipL; if (mode == M_LSB) tuneRadio(); break;
-      case 14: if (!wide) return; bfoFlipU = !bfoFlipU; if (mode == M_USB) tuneRadio(); break;
-      case 15: if (!dir) return; {
-          int v = (int)clkAuto + dir; if (v < 0) v = 0; if (v > 2) v = 2;
-          clkAuto = (uint8_t)v;
-          if (clkAuto) syncNextAt = millis() + 1500;
-          else if (syState == SY_IDLE && wifiUp) wifiOff();
-        } break;
-      case 23: if (!dir) return; { int v = (int)syncIdx + dir; if (v < 0) v = 0; if (v > 4) v = 4; syncIdx = (uint8_t)v; syncNextAt = millis() + (uint32_t)SYNC_MINS[syncIdx] * 60000UL; } break;
       case 24: if (!dir) return; { int v = (int)saverIdx + dir; if (v < 0) v = 0; if (v > 5) v = 5; saverIdx = (uint8_t)v; } break;
-      case 32: if (!wide) return; autoLoc = !autoLoc; if (autoLoc) { locDone = false; syncNextAt = millis() + 1500; } break;
-      case 33: if (!dir) return; { int v = (int)seekLvl + dir; if (v < 0) v = 0; if (v > 2) v = 2; seekLvl = (uint8_t)v; } break;
-      case 34: if (!dir) return; { int v = (int)fmSnd + dir; if (v < 0) v = 0; if (v > 2) v = 2; fmSnd = (uint8_t)v; applyFmSound(); } break;
       case 28: if (!wide) return; startKbPass(); return;
-      case 30: if (!dir) return; { int v = (int)rdsQ + dir; if (v < 0) v = 0; if (v > 2) v = 2; rdsQ = (uint8_t)v; if (mode == M_FM) { rx.setRdsConfig(1, (uint8_t)(2 - rdsQ), (uint8_t)(2 - rdsQ), (uint8_t)(2 - rdsQ), (uint8_t)(2 - rdsQ)); resetRds(); } } break;
-      case 16: if (!wide) return; saveSettings(); enterMain(); clockSyncStart(true); return;
       case 17: if (!wide) return; unitsF = unitsF ? 0 : 1; dirty |= D_CLOCK; break;
-      case 18: if (!dir) return; {
-          int v = (int)tzIdx + dir; if (v < 0) v = 0; if (v > 4) v = 4;
-          tzIdx = (uint8_t)v;
-          setenv("TZ", TZ_STR[tzIdx], 1);
-          tzset();
-          autoLoc = false;
-          dirty |= D_CLOCK;
-        } break;
-      case 19: if (!wide) return; runCalibration(); drawMenu(); return;
       case 37: if (!wide) return; startUpdateScreen(); return;
-      case 38: if (!wide) return; screen = SCR_INFO; infoDraw(true); return;
       case 45: if (!wide) return; saveSettings(); enterMain(); seekScanStore(); return;
       case 46: if (!wide) return; swGuide ^= 1; dirty |= D_INFO; break;
       case 47: if (!wide) return; if (psOn) { psOn = false; break; } saveSettings(); enterMain(); presetScanStart(); return;
@@ -3049,7 +2968,7 @@ static void onSettingsSave() {
   if (webSrv.hasArg("reset")) {                                    // defaults (stations, WiFi, calibration are kept)
     bright = 8; nightDim = 0; dimIdx = 3; theme = THEME_DEFAULT; dialStyle = 0; scSpeed = 1; anScan = 3; hwMuteMode = 0; attIdx = 0; amBwIdx = 1; ssbBwIdx = 1; batScale = 1.0f;
     chgMode = 3; knobFlip = (ENC_FLIP_DEFAULT != 0); encDiv = ENC_STEPS_DEFAULT; blActiveHigh = (BL_ACTIVE_HIGH_DEFAULT != 0);
-    bfoFlipL = false; bfoFlipU = false; clkAuto = 2; syncIdx = 0; saverIdx = 0; autoLoc = true; seekLvl = 1; fmSnd = 0; swGuide = 1; rdsQ = 1; unitsF = 1; tzIdx = 0; vol = 18; muted = false;
+    bfoFlipL = false; bfoFlipU = false; clkAuto = 2; saverIdx = 0; autoLoc = true; seekLvl = 1; fmSnd = 0; swGuide = 1; rdsQ = 1; unitsF = 1; tzIdx = 0; vol = 18; muted = false;
     applyTheme(theme); blSet(bright); applyGain(); applyVolume(); pollCharge();
     setenv("TZ", TZ_STR[tzIdx], 1); tzset();
     saveSettings();

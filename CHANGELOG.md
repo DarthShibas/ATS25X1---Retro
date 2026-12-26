@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.20
+- Menu cut down to three pages (DISPLAY, RADIO, SETTINGS) plus the WIFI menu. Removed from the menu and now automatic: SYNC EVERY (fixed at 30 minutes), SYNC NOW, BATTERY CAL, CHARGE SENSE (auto), CLOCK SYNC, TIME ZONE and AUTO LOCATION, TOUCH CAL (hold the knob while switching on), KNOB DIR and STEPS, BL POLARITY, BFO DIRECTIONS, HW MUTE PIN, SCOPE SPEED, GRAPH SCAN, RDS ACCURACY, SEEK LEVEL and FM SOUND. The rarely needed ones can still be changed on the update web page.
+
 ## 6.19
 - Power-on pop: the radio chip is now started with its own start-up steps and muted within a few milliseconds. The library's start-up left it playing static for about 0.3 seconds.
 - The MIKA fox on the screensaver is almost twice as big (60 pixels).

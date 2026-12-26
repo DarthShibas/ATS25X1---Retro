@@ -132,11 +132,12 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 
 ## 4. Handy screens
 
-- **MENU:** touch the **MENU** key. Pages: DISPLAY, RADIO, CLOCK, TOOLS, SYSTEM, ADVANCED (plus the WIFI menu). Leaving the menu always returns to page 1 next time.
+- **MENU:** touch the **MENU** key. Pages: DISPLAY, RADIO, SETTINGS (plus the WIFI menu). Technical settings (knob direction, backlight polarity, SSB tuning direction, hardware mute pin, RDS accuracy, seek level, FM sound, time zone and more) are no longer in the menu; the clock, weather, battery and charge detection run by themselves. The rarely needed ones can still be changed on the update web page (see below). Leaving the menu always returns to page 1 next time.
 - **SYSTEM key (bottom of menu page 1):** system information (version, memory, battery, time left, WiFi) and the **RDS TEST** screen, which shows the raw RDS data the chip receives. If RDS looks wrong, film that screen and attach it to an issue.
 - **Type a frequency:** touch the big frequency on the main screen. Type it with a dot for MHz (`99.5`, `9.65`). Without a dot, FM takes tenths of a MHz (`995`) and AM/SW takes kHz (`9650`). GO tunes, CANCEL leaves.
-- **PRESET SCAN (MENU > TOOLS):** plays each saved preset for 6 seconds in turn. Touch the screen or turn the knob to stop on the one you like.
-- **NIGHT DIM (MENU > TOOLS):** keeps the screen dim between 22:00 and 06:00 (needs the clock to be set).
+- **PRESET SCAN (MENU > RADIO):** plays each saved preset for 6 seconds in turn. Touch the screen or turn the knob to stop on the one you like.
+- **NIGHT DIM (MENU > SETTINGS):** keeps the screen dim between 22:00 and 06:00 (needs the clock to be set).
+- **Touch calibration:** hold the knob pressed while switching the radio on.
 - **Charging:** the green bolt next to the battery means USB power is detected (it watches the battery voltage, because this board has no charge signal pin).
 
 ## Troubleshooting
@@ -146,6 +147,6 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 | Computer does not see the radio | Use a data cable, another USB port, power switch ON, install the CH340 driver |
 | `Failed to connect to ESP32` | Unplug and replug, retry; run the command again |
 | Flash finished but screen stays black | Open an issue with your board photos; the backlight polarity can be changed in the menu or source |
-| No sound | Volume up, MENU > SYSTEM > HW MUTE PIN (try HIGH, then LOW) if your board has an external mute pin |
+| No sound | Volume up, the HW MUTE PIN setting on the update web page (try HIGH, then LOW) if your board has an external mute pin |
 | Web page will not open | Make sure the computer is on the same WiFi, or on MIKA-ATS25X1-UPDATE; try `http://192.168.4.1` |
 | Want the stock firmware back | Flash `ats25x1_backup.bin` as shown above |
