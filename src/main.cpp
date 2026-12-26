@@ -57,7 +57,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.16"
+#define FW_VERSION "6.17"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -281,6 +281,8 @@ static uint8_t  encDiv = ENC_STEPS_DEFAULT;
 static uint8_t  chgMode = 1;                           // 0 off, 1 pin HIGH = charging, 2 pin LOW = charging
 static bool     charging = false;
 static bool     vStepChg = false;                       // battery voltage jumped up when USB power appeared (backup charge detector)
+static uint32_t batLoadAt = 0;                              // when the radio last changed its own load (WiFi, backlight, volume): a voltage step right after that is NOT a charger
+static inline void batLoadEvent() { batLoadAt = millis() | 1; }
 static uint16_t chgMv = 0;
 static uint8_t  clkAuto = 2, tzIdx = 0, unitsF = 1;       // clkAuto: 0 OFF, 1 SYNC every few minutes, 2 ALWAYS connected
 static bool     namesDirty = false, autoLoc = true, locDone = false;
@@ -381,6 +383,7 @@ static void blInit() {
 #endif
 }
 static void blSet(uint8_t level) {              // 1..10
+  batLoadEvent();
   if (level < 1) level = 1;
   if (level > 10) level = 10;
   uint8_t duty = (uint8_t)map(level, 1, 10, 25, 255);
@@ -439,7 +442,8 @@ static void pollBattery() {
   float v = readBatteryV();
   { static float ref = 0; static uint8_t hold = 0;                           // AUTO charge detect: a quick 0.04 V rise = USB plugged in, a quick fall = unplugged
     if (ref < 0.1f) ref = v;
-    if (v - ref >= 0.04f) { vStepChg = true; ref = v; hold = 0; dirty |= D_STATUS; }
+    if (batLoadAt && (int32_t)(millis() - batLoadAt) < 12000) ref = v;      // own load just changed: follow the voltage, do not call it a charger
+    else if (v - ref >= 0.04f) { vStepChg = true; ref = v; hold = 0; dirty |= D_STATUS; }
     else if (ref - v >= 0.04f) { vStepChg = false; ref = v; hold = 0; dirty |= D_STATUS; }
     else ref += (v - ref) * 0.03f;
     (void)hold; }
@@ -739,7 +743,8 @@ static void hwMute(bool on) {                      // external mute circuit on G
   bool level = (hwMuteMode == 1) ? on : !on;        // mode 1: HIGH mutes; mode 2: LOW mutes
   digitalWrite(PIN_AUDIO_MUTE, level ? HIGH : LOW);
 }
-static void audioSweepMute(bool on) {              // total silence while sweeping: hard mute inside the chip + volume 0 + mute pin
+static void audioSweepMute(bool on) {
+  batLoadEvent();              // total silence while sweeping: hard mute inside the chip + volume 0 + mute pin
   if (on) { rx.setAudioMute(true); rx.setVolume(0); hwMute(true); }
   else    { hwMute(false); rx.setAudioMute(false); rx.setVolume(chipVolume()); }
 }
@@ -981,6 +986,7 @@ static void seekOrFast(bool up) {
   else tuneBy(up ? 10 : -10);
 }
 static void applyVolume() {
+  batLoadEvent();
   rx.setVolume(chipVolume());
   dirty |= D_STATUS;
 }
@@ -1201,14 +1207,27 @@ static void drawBolt(int x, int y) {                    // little green lightnin
   tft.fillTriangle(x + 14, y + 1, x + 8, y + 6, x + 13, y + 6, C_GREEN);
   tft.fillTriangle(x + 11, y + 5, x + 17, y + 5, x + 10, y + 10, C_GREEN);
 }
-static void drawWifi(int x, int y) {                    // four rising bars; lit by signal strength
+static void drawWifi(int x, int y) {                    // modern WiFi fan: a dot and three arcs, lit by signal strength
   tft.fillRect(x - 1, y - 1, 20, 17, C_PANEL);
   if (wifiLvl < 0) return;
-  for (int i = 0; i < 4; i++) {
-    int h = 4 + i * 3;
-    tft.fillRect(x + i * 4, y + 13 - h, 3, h, (i < wifiLvl) ? C_CREAM : C_AMBER_DK);
+  const int cx = x + 9, cy = y + 13;                    // the dot sits at the bottom centre
+  for (int py = y; py <= cy; py++) {
+    for (int px = x; px < x + 19; px++) {
+      int dx = px - cx, dy = cy - py;
+      int d2 = dx * dx + dy * dy;
+      int ring = -1;                                    // 0 = dot, 1..3 = arcs from the inside out
+      if (d2 <= 3) ring = 0;
+      else if (dy > 0 && 100 * dx * dx < 133 * dy * dy) {          // inside a 98 degree wedge pointing up
+        if (d2 >= 12 && d2 <= 30) ring = 1;
+        else if (d2 >= 42 && d2 <= 72) ring = 2;
+        else if (d2 >= 90 && d2 <= 132) ring = 3;
+      }
+      if (ring < 0) continue;
+      bool lit = wifiLvl > 0 && ring < wifiLvl;         // level 1 = dot only ... level 4 = all three arcs
+      tft.drawPixel(px, py, lit ? C_CREAM : C_AMBER_DK);
+    }
   }
-  if (wifiLvl == 0) { tft.drawLine(x + 9, y, x + 15, y + 6, C_RED); tft.drawLine(x + 15, y, x + 9, y + 6, C_RED); }   // red X: not connected
+  if (wifiLvl == 0) { tft.drawLine(x + 1, y + 14, x + 17, y + 1, C_RED); tft.drawLine(x + 1, y + 15, x + 17, y + 2, C_RED); }   // red slash: not connected
 }
 
 // ================================================================ TICKERS (smooth scrolling text lines)
@@ -2247,6 +2266,7 @@ static bool wifiWanted() {                                   // is WiFi allowed 
   return true;
 }
 static void wifiOff() {
+  batLoadEvent();
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
   wifiUp = false;
@@ -2392,7 +2412,7 @@ static void infoDraw(bool full) {                         // SYSTEM INFO screen 
   if (charging) snprintf(v[7], 40, "CHARGING");
   else if (batStepN >= 2 && batMsPerPct > 0) { int mn = (int)((float)batP * batMsPerPct / 60000.0f); snprintf(v[7], 40, "about %dh %02dm", mn / 60, mn % 60); }
   else snprintf(v[7], 40, "MEASURING ...");
-  if (WiFi.status() == WL_CONNECTED) snprintf(v[8], 40, "%.14s %ddBm", WiFi.SSID().c_str(), (int)WiFi.RSSI()); else snprintf(v[8], 40, "%s", wifiUp ? "CONNECTING" : "OFF");
+  if (WiFi.status() == WL_CONNECTED) snprintf(v[8], 40, "%.14s %ddBm", WiFi.SSID().c_str(), (int)WiFi.RSSI()); else { wl_status_t ws = WiFi.status(); snprintf(v[8], 40, "%s", !wifiUp ? "OFF" : (ws == WL_NO_SSID_AVAIL ? "NETWORK NOT FOUND" : (ws == WL_CONNECT_FAILED ? "WRONG PASSWORD?" : (ws == WL_CONNECTION_LOST ? "LINK LOST" : "CONNECTING")))); }
   for (int i = 0; i < 9; i++) {
     int y = 32 + i * 18;
     if (i == 0) { tft.fillRect(0, y - 8, 320, 16, C_BG); txt(v[0], 8, y, 2, C_AMBER, C_BG, ML_DATUM, 308); continue; }     // title line uses the full width
@@ -3161,6 +3181,7 @@ static void webStopNormal() {
   webOn = false;
 }
 static void startUpdateScreen() {
+  batLoadEvent();
   saveSettings();
   audioSweepMute(true);                                             // no static from the radio chip while WiFi and flash writing run
   if (dialOk) { dialSpr.deleteSprite(); dialOk = false; }           // free RAM for WiFi
@@ -3593,6 +3614,7 @@ static void ghProgress(uint32_t done, uint32_t total) {
   txt(t, 160, 186, 2, C_CREAM, C_BG, MC_DATUM, 80);
 }
 static void ghUpdate() {
+  batLoadEvent();
   audioSweepMute(true);
   uiSpritesFree();
   if (bgActive) bgStop(true);
@@ -3859,11 +3881,13 @@ static void restoreClock() {
 }
 static char wSid[34] = "", wPass[66] = "";
 static void wifiJoin() {
+  batLoadEvent();
   WiFi.persistent(false);
   WiFi.setAutoReconnect(true);
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(clkAuto != 2);                       // ALWAYS: no modem sleep, so routers do not drop the radio
   WiFi.begin(wSid, wPass);
+  WiFi.setTxPower(WIFI_POWER_19_5dBm);               // full power for the home WiFi
   wifiUp = true;
 }
 static void clockSyncStart(bool manual) {
@@ -4301,6 +4325,7 @@ void setup() {
   { uint8_t tv = chipVolume();                       // fade the sound in instead of switching it on
     for (int i = 1; i <= 8; i++) { rx.setVolume((uint8_t)((uint16_t)tv * i / 8)); delay(25); } }
   hwMute(false);
+  batLoadEvent();
   pollCharge();
   pollBattery();
   pollSignal();
@@ -4376,7 +4401,7 @@ void loop() {
     tWifi = now;
     int8_t l = -1;
     if (WiFi.status() == WL_CONNECTED) { int r = WiFi.RSSI(); l = (r >= -55) ? 4 : (r >= -65) ? 3 : (r >= -75) ? 2 : 1; }
-    else if (wifiUp || wifiWanted()) l = 0;               // clock WiFi is switched on but not connected: red X
+    else if (wifiUp || (clkAuto == 2 && wifiWanted())) l = 0;   // WiFi is switched on but not connected: red slash (hidden while it is off between syncs)
     if (l != wifiLvl) { wifiLvl = l; dirty |= D_STATUS; }
   }
   {                                                            // ALWAYS mode: if the link drops, join again
@@ -4399,6 +4424,7 @@ void loop() {
   {
     static bool wasConn = false;
     bool conn = (WiFi.status() == WL_CONNECTED);
+    if (conn != wasConn) batLoadEvent();
     if (conn && !wasConn) {                                      // the link just came up: sync now instead of waiting
       if (!strcmp(syShort, "WIFI NOT JOINED")) syShort[0] = 0;
       if (!syGood || (int32_t)(now - syncNextAt) > -20000) syncNextAt = now;

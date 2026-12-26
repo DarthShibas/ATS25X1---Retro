@@ -2,6 +2,11 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.17
+- Charging bolt: a small battery voltage step right after the radio itself changes its load (WiFi on or off, screen brightness, volume) is no longer taken for a charger, which was making the bolt appear when nothing was plugged in.
+- New WiFi symbol (a dot with three arcs). A red slash means WiFi is on but not connected; the symbol is hidden while WiFi is off between syncs.
+- The home-WiFi link always starts at full transmit power, and the SYSTEM screen says why WiFi is not connected (network not found, wrong password, link lost).
+
 ## 6.16
 - The MIKA fox is on every boot screen (above the name) and on the screensaver next to the time and weather, with the version underneath. The boot screen no longer shows the theme character.
 
