@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.6
+- Stations that cycle or scroll their name through the 8 letters (for example NORTHEAST, PUBLIC, RADIO) now show the collected words as one scrolling line instead of a label that jumps. It is detected after four name changes within 20 seconds. RDS TEST shows the collected line on the LABEL row.
+
 ## 6.5 (clean-up)
 - Removed the alarm, the station log and the low-battery shutdown (and their menu rows, web page entries and saved settings). The low-battery warning message and the TIME LEFT estimate in SYSTEM INFO stay.
 - Removed leftover code from earlier versions (unused helper functions, a write-only variable, an unreachable live-charge row, old setting names). Menu pages are now DISPLAY, RADIO, CLOCK, TOOLS, SYSTEM, ADVANCED and the WIFI menu.

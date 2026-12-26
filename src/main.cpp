@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.5"
+#define FW_VERSION "6.6"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -290,6 +290,9 @@ static uint16_t dgPi = 0, dgGps = 0, dgTot = 0; static uint8_t dgPty = 0, dgSync
 static char dgPs[9] = "", dgRt[65] = "";                     // raw RDS data as the chip delivers it (diagnostic screen)
 static char     labName[9] = "";                      // station name that has stayed unchanged for a while (the fixed label); rotating display text never gets in
 static uint32_t psSince = 0;
+static char     dynName[44] = "";                     // stations whose name keeps changing (NORTHEAST / PUBLIC / RADIO): the words collected into one line
+static bool     dynPs = false;
+static uint32_t psChg[4] = {0, 0, 0, 0};              // times of the last four name changes
 static char     callSign[6] = "";                     // call letters decoded from the station's PI code (US stations)
 static uint16_t piCand = 0;
 static uint8_t  piCnt = 0;
@@ -672,7 +675,7 @@ template <typename T> static auto rdsBufClear(T &r, int) -> decltype(r.RdsInit()
 template <typename T> static auto rdsBufClear(T &r, long) -> decltype(r.clearRdsBuffer(), void()) { r.clearRdsBuffer(); }
 template <typename T> static void rdsBufClear(T &, ...) {}
 static void resetRds() {
-  callSign[0] = 0; piCand = 0; piCnt = 0; labName[0] = 0; psSince = 0;
+  callSign[0] = 0; piCand = 0; piCnt = 0; labName[0] = 0; psSince = 0; dynName[0] = 0; dynPs = false; memset(psChg, 0, sizeof psChg);
   dgPi = 0; dgTot = 0; dgPty = 0; dgPs[0] = 0; dgRt[0] = 0; memset(dgTypes, 0, sizeof dgTypes);
   psName[0] = 0; rtText[0] = 0; rdsLock = false; ptyStr[0] = 0; stInfo[0] = 0; stabReset(); rdsLastGroup = 0;
   tunedAt = millis();
@@ -1107,7 +1110,14 @@ static void pollRds() {
             int an = alnumCount(tmp);
             char oldPs[sizeof psName]; snprintf(oldPs, sizeof oldPs, "%s", psName);
             if (an >= 2 && stabAccept(stPS, tmp, (uint8_t)(an < 4 ? 6 : 1), psName, sizeof psName)) {
-              if (strcmp(oldPs, psName)) psSince = millis();     // when the name last changed
+              if (strcmp(oldPs, psName)) {
+                psSince = millis();                              // when the name last changed
+                if (oldPs[0] && !dynPs) {                        // four changes within 20 s = a station that cycles its name
+                  for (int i = 0; i < 3; i++) psChg[i] = psChg[i + 1];
+                  psChg[3] = psSince;
+                  if (psChg[0] && psSince - psChg[0] < 20000UL) { dynPs = true; labName[0] = 0; dynName[0] = 0; }
+                }
+              }
               dirty |= D_INFO;
             }
           }
@@ -1127,7 +1137,19 @@ static void pollRds() {
     }
     if (rx.getNumRdsFifoUsed() == 0) break;
   }
-  if (psName[0] && psSince && millis() - psSince > 3000 && alnumCount(psName) >= 3 && strcmp(labName, psName)) {   // a name that stays put for 6 s is the station's name
+  if (dynPs) {
+    if (psName[0] && psSince && millis() - psSince > 500 && alnumCount(psName) >= 3 && !strstr(dynName, psName)) {   // a word that stayed on for half a second joins the line
+      size_t L = strlen(dynName), W = strlen(psName);
+      while (W && psName[W - 1] == ' ') W--;
+      int ov = 0;                                                                       // a name that scrolls through the 8 letters overlaps the previous word
+      for (int k = (int)(W < L ? W : L); k >= 4 && !ov; k--) if (strncmp(dynName + L - k, psName, k) == 0) ov = k;
+      if (L + (W - ov) + 2 < sizeof dynName) {
+        if (L && !ov) dynName[L++] = ' ';
+        memcpy(dynName + L, psName + ov, W - ov); dynName[L + W - ov] = 0;
+        dirty |= D_INFO;
+      }
+    }
+  } else if (psName[0] && psSince && millis() - psSince > 3000 && alnumCount(psName) >= 3 && strcmp(labName, psName)) {   // a name that stays put for 6 s is the station's name
     snprintf(labName, sizeof labName, "%s", psName);
     nameLearn(fHz, psName, false); namesDirty = true;
     dirty |= D_INFO;
@@ -1405,7 +1427,8 @@ static void drawInfo() {
       if (LA) LA += snprintf(a + LA, sizeof a - LA, "   *   ");
       LA += snprintf(a + LA, sizeof a - LA, "%s", part);
     };
-    if (callSign[0] && labName[0] && !sameStart(labName, callSign, 4)) addA(labName);        // the name goes in the scroll when the label holds the call letters
+    if (dynPs) addA(dynName);                                                                  // a cycling name scrolls as one line
+    else if (callSign[0] && labName[0] && !sameStart(labName, callSign, 4)) addA(labName);        // the name goes in the scroll when the label holds the call letters
     addA(cty);
     addA(rtText);
     bool haveText = a[0] != 0;
@@ -2279,7 +2302,7 @@ static void rdsDiagDraw(bool full) {                       // live view of what 
   snprintf(v[4], 48, "[%s]", dgPs);
   snprintf(v[5], 48, "[%s]", psName);
   snprintf(v[6], 48, "%s", callSign[0] ? callSign : "-");
-  snprintf(v[7], 48, "%s", labName[0] ? labName : "-");
+  snprintf(v[7], 48, "%s", dynPs ? dynName : (labName[0] ? labName : "-"));
   { char *p = v[8]; int n = 0; p[0] = 0; static const uint8_t SH[4] = {0, 2, 4, 10}; for (int i = 0; i < 4 && n < 40; i++) n += snprintf(p + n, 48 - n, "%u:%u ", (unsigned)SH[i], (unsigned)dgTypes[SH[i]]); }
   snprintf(v[9], 48, "%.20s", dgRt);
   for (int i = 0; i < 10; i++) {
