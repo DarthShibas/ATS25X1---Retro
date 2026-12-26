@@ -2,6 +2,10 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.14
+- The radio and firmware are now called MIKA ATS25X1 (boot screen, update web page, WiFi names). Its own WiFi is MIKA-ATS25X1-UPDATE and the home-WiFi address is http://mika-ats25x1.local. The "Retro" dial style is now called Classic.
+- The loud pop at power-on is fixed: the chip is muted the moment it starts and the sound fades in after the tuner has settled, which also retunes the station once more so it no longer starts as static.
+
 ## 6.13
 - SYSTEM screen: title line is now "MIKA ATS25X1 V" and the version. BUILD, CHIP and FLASH rows were dropped; CLOCK, WEATHER and PRESETS rows were added.
 
@@ -36,7 +40,7 @@ Each new version appears on the Releases page. Older versions are not kept.
 - RDS TEST screen (MENU > SYSTEM > RDS TEST) shows the raw RDS data; RDS groups are now counted once each, so the quality indicator and the votes are real.
 - Charging bolt detected from the battery voltage (AUTO charge sense, the default); the charge pin of this board carries no signal.
 - Volume knob: press to select volume, it returns to tuning after 5 seconds (all timers are now safe against clock wrap-around).
-- Removed the old audio analyzer; the dial styles are Retro, Graph (band scan) and Trend (signal strength over time).
+- Removed the old audio analyzer; the dial styles are Classic, Graph (band scan) and Trend (signal strength over time).
 - No built-in location or station names; weather starts once your location is found or entered.
 - GitHub builds `ats25x1_update_vX.Y.bin` (browser update) and `ats25x1_full_install_vX.Y.bin` (first USB install).
 

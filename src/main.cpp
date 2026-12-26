@@ -1,10 +1,10 @@
 /*
-  ATS-25X1 RETRO RECEIVER  -  minimal, flicker-free firmware
+  MIKA ATS25X1  -  minimal, flicker-free firmware
   ---------------------------------------------------------------
   Hardware : ESP32 (classic) + Si4732 + ILI9341 320x240 + XPT2046 touch
              + rotary encoder with push switch + LiPo battery
   Features : FM + RDS, AM (LW/MW/SW), SSB (LSB/USB), 36 memory presets,
-             battery readout, touch + encoder control, retro amber/brass look
+             battery readout, touch + encoder control, amber/brass look
   No WiFi, no decoders, no web server - on purpose.
 
   Pin numbers are the defaults from the stock Harduino setting.ini.
@@ -13,7 +13,7 @@
     Encoder short press : switch between TUNE and VOL
     Encoder long press  : mute / unmute
     MENU > WIFI > BROWSER UPDATE : update the firmware from any browser (Chrome, Edge, Firefox, Safari),
-                          over the radio's own WiFi or over your home WiFi (http://ats25x1.local)
+                          over the radio's own WiFi or over your home WiFi (http://mika-ats25x1.local)
     SCOPE (tap S-meter) : band sweep spectrum + waterfall, tap a signal to tune it
     MENU                : brightness, screen dimming, sleep timer, themes, AGC/attenuator, ...
     Touch               : BAND / MODE / STEP / MEM / MENU keys, <<  >> keys
@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.13"
+#define FW_VERSION "6.14"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -274,7 +274,7 @@ static bool     memPending = false;                     // a touch on a memory s
 static uint16_t memPx = 0, memPy = 0;
 
 // new in 1.6: runtime options
-static uint8_t  dialStyle = 0;                         // 0 retro dial, 1 graph of the band scan ("blood" on the FRI 13 theme), 3 signal trend
+static uint8_t  dialStyle = 0;                         // 0 classic dial, 1 graph of the band scan ("blood" on the FRI 13 theme), 3 signal trend
 static bool     blActiveHigh = (BL_ACTIVE_HIGH_DEFAULT != 0), knobFlip = (ENC_FLIP_DEFAULT != 0);
 static uint8_t  encDiv = ENC_STEPS_DEFAULT;
 static uint8_t  chgMode = 1;                           // 0 off, 1 pin HIGH = charging, 2 pin LOW = charging
@@ -2329,7 +2329,7 @@ static void drawMenuRow(uint8_t id) {
     case 1: snprintf(v, sizeof v, "%s", DIM_NAMES[dimIdx]); break;
     case 2: snprintf(v, sizeof v, "%s", SLEEP_NAMES[sleepIdx]); break;
     case 3: snprintf(v, sizeof v, "%s", THEME_NAMES[theme]); break;
-    case 4: snprintf(v, sizeof v, "%s", dialStyle == 3 ? "TREND" : (dialStyle ? (theme == 3 ? "BLOOD" : "GRAPH") : "RETRO")); break;
+    case 4: snprintf(v, sizeof v, "%s", dialStyle == 3 ? "TREND" : (dialStyle ? (theme == 3 ? "BLOOD" : "GRAPH") : "CLASSIC")); break;
     case 5: snprintf(v, sizeof v, "%s", mode == M_FM ? "AUTO" : (mode == M_AM ? AM_BW_NAMES[amBwIdx] : SSB_BW_NAMES[ssbBwIdx])); break;
     case 6: snprintf(v, sizeof v, "%s", ATT_NAMES[attIdx]); break;
     case 7: snprintf(v, sizeof v, "%.2fV", readBatteryV()); break;
@@ -2623,7 +2623,7 @@ static void touchKb(uint16_t x, uint16_t y) {
 // listening never has WiFi running. The new firmware is written to the spare app slot and
 // only becomes active after a complete, successful upload; a failed upload keeps the old one.
 static WebServer webSrv(80);
-static const char updSsid[] = "ATS25X1-UPDATE";
+static const char updSsid[] = "MIKA-ATS25X1-UPDATE";
 static char updPass[24];
 static char updUrl[32];
 static bool updFailed = false, updFirst = true, updDone = false;
@@ -2644,13 +2644,13 @@ static bool needAuth() {
   return true;
 }
 
-static const char UPD_PAGE[] PROGMEM = R"rawliteral(<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATS-25X1 Update</title>
+static const char UPD_PAGE[] PROGMEM = R"rawliteral(<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>MIKA ATS25X1 Update</title>
 <style>body{background:#160f0a;color:#eedcb0;font-family:Georgia,serif;text-align:center;padding:24px}
 h1,h2{color:#ffb000;letter-spacing:2px}a{color:#ffb000}.box{border:3px solid #b0863e;padding:18px;max-width:420px;margin:12px auto;background:#32231a}
 input[type=file]{margin:16px 0;color:#eedcb0}input[type=text],input[type=password]{background:#160f0a;color:#eedcb0;border:2px solid #b0863e;padding:8px;margin:4px;width:80%}
 button{background:#ffb000;border:0;padding:12px 28px;font-size:18px;font-weight:bold;color:#160f0a;cursor:pointer}
 #bar{height:16px;background:#69440a;margin-top:18px}#fill{height:16px;width:0;background:#ffb000}#msg,#pmsg{margin-top:12px;min-height:24px}</style></head><body>
-<div class="box"><h1>ATS-25X1</h1><p>Firmware now on the radio: <b>v%VER%</b></p><p>Choose the new firmware file (<b>.bin</b>) and press Upload.</p>
+<div class="box"><h1>MIKA ATS25X1</h1><p>Firmware now on the radio: <b>v%VER%</b></p><p>Choose the new firmware file (<b>.bin</b>) and press Upload.</p>
 <input type="file" id="f" accept=".bin"><br><button onclick="up()">UPLOAD</button>
 <div id="bar"><div id="fill"></div></div><div id="msg"></div></div>
 <div class="box"><h2>Radio settings</h2><p>Changes apply and save as soon as you pick them. (Theme and dial style show on the radio after you leave update mode.)</p>
@@ -2673,7 +2673,7 @@ button{background:#ffb000;border:0;padding:12px 28px;font-size:18px;font-weight:
 <script>
 var F=[['vol','Volume (0-30)','n',0,30],['bright','Screen brightness (1-10)','n',1,10],
 ['dim','Dim the screen after',['Off','15 sec','30 sec','1 min','2 min','5 min']],
-['theme','Theme',['Autumn','Spring','Halloween','FRI 13','Shiba Inu','Holidays','Neon','Winter','Default','Summer','Sunset','Night Red','Night Green']],['dial','Dial style',['Retro','Graph (blood on FRI 13)','Signal trend']],
+['theme','Theme',['Autumn','Spring','Halloween','FRI 13','Shiba Inu','Holidays','Neon','Winter','Default','Summer','Sunset','Night Red','Night Green']],['dial','Dial style',['Classic','Graph (blood on FRI 13)','Signal trend']],
 ['scsp','Scope sweep speed',['Fine','Normal','Fast']],['ascan','Graph auto scan',['Off','Once per band','Every 30 s','Every 60 s','Live (non-stop)']],
 ['hwm','Hardware mute pin (try if sweeps chirp)',['Off','High = mute','Low = mute']],
 ['att','AGC / attenuator',['Auto','ATT 6','ATT 12','ATT 18','ATT 24','ATT 30','ATT 36']],
@@ -3127,7 +3127,7 @@ static void onWifiSave() {
     prefs.putString("wpass", pass);
     wifiSaved = true;
     if (screen == SCR_UPDATE) webSrv.send(200, "text/plain", "Saved. On the radio tap CANCEL, then open BROWSER UPDATE again. It will join your home WiFi.");
-    else { webSrv.send(200, "text/plain", "Saved. The radio is joining that WiFi now - this page will stop answering until you open ats25x1.local again."); wifiNewCreds = true; }
+    else { webSrv.send(200, "text/plain", "Saved. The radio is joining that WiFi now - this page will stop answering until you open mika-ats25x1.local again."); wifiNewCreds = true; }
   }
 }
 static void webRoutes() {
@@ -3150,7 +3150,7 @@ static void webRoutes() {
 }
 static void webStartNormal() {                                      // the settings page is also served while the radio is just listening
   webRoutes();
-  MDNS.begin("ats25x1");
+  MDNS.begin("mika-ats25x1");
   webSrv.begin();
   webOn = true;
 }
@@ -3192,8 +3192,8 @@ static void startUpdateScreen() {
     if (WiFi.status() == WL_CONNECTED) {
       updSta = true;
       snprintf(updIp, sizeof updIp, "%s", WiFi.localIP().toString().c_str());
-      snprintf(updUrl, sizeof updUrl, "http://ats25x1.local");
-      MDNS.begin("ats25x1");
+      snprintf(updUrl, sizeof updUrl, "http://mika-ats25x1.local");
+      MDNS.begin("mika-ats25x1");
     } else {
       WiFi.disconnect(true);
       WiFi.mode(WIFI_OFF);
@@ -4185,9 +4185,11 @@ static void splash() {
   tft.fillRect(16, 12, 288, 216, panel);
   splashGlyph(160, 52);
   tft.setTextSize(2);
-  txt("ATS-25X1", 160, 118, 4, titleC, panel, MC_DATUM);
   tft.setTextSize(1);
-  txt("RETRO RECEIVER", 160, 164, 4, subC, panel, MC_DATUM);
+  txt("MIKA", 160, 98, 4, subC, panel, MC_DATUM);
+  tft.setTextSize(2);
+  txt("ATS25X1", 160, 134, 4, titleC, panel, MC_DATUM);
+  tft.setTextSize(1);
   static const char *TAGS[NTHEMES] = {"AUTUMN EDITION", "SPRING EDITION", "HAPPY HALLOWEEN EDITION", "FRIDAY THE 13TH EDITION", "SHIBA INU EDITION",
     "HAPPY HOLIDAYS EDITION", "NEON NIGHTS EDITION", "WINTER EDITION", "FM RDS   AM   SSB", "SUMMER EDITION", "SUNSET EDITION", "NIGHT EDITION", "NIGHT EDITION"};
   const char *tag = TAGS[theme];
@@ -4275,7 +4277,9 @@ void setup() {
     if (addr == 0) delay(250);
   }
   if (addr == 0) fatal("Si4732 not found on I2C");
+  if (hwMuteMode) hwMute(true);
   rx.setup(PIN_SI_RESET, 0);                         // 0 = start in FM (SI4735 library 2.1.x has no FM_FUNCTION constant)
+  rx.setAudioMute(true); rx.setVolume(0);            // the chip powers up at full volume: silence it at once (this was the loud pop)
 #if I2C_FAST_MODE
   rx.setI2CFastMode();
 #endif
@@ -4285,6 +4289,14 @@ void setup() {
   if (mode >= M_LSB) mode = M_AM;
 #endif
   applyMode();
+  rx.setAudioMute(true); rx.setVolume(0);
+  delay(350);                                        // let the tuner settle, then tune again (the first tune after power-up can miss the station)
+  tuneRadio();
+  delay(120);
+  rx.setAudioMute(false);
+  { uint8_t tv = chipVolume();                       // fade the sound in instead of switching it on
+    for (int i = 1; i <= 8; i++) { rx.setVolume((uint8_t)((uint16_t)tv * i / 8)); delay(25); } }
+  hwMute(false);
   pollCharge();
   pollBattery();
   pollSignal();

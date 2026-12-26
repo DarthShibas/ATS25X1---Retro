@@ -1,4 +1,4 @@
-# Installing the ATS-25X1 Retro firmware on a Mac
+# Installing the MIKA ATS25X1 firmware on a Mac
 ### (explained very simply, one tiny step at a time)
 
 Think of it like this:
@@ -107,7 +107,7 @@ pio run -t upload --upload-port YOUR-PORT
 
 ## Part 8: First time using it
 22. The radio shows a splash screen with a row of amber blocks, then asks you to **tap the corner markers** (touch calibration). Tap each marker with your fingertip.
-23. You'll see the retro dial. Turn the knob to tune. Tap the keys at the bottom.
+23. You'll see the dial. Turn the knob to tune. Tap the keys at the bottom.
 
 To redo the touch calibration later: hold the knob pressed while you turn the radio on, or go MENU > TOUCH CAL > RUN.
 
@@ -131,7 +131,7 @@ bash make_update.sh
 
 ### 9b. Send it to the radio, the first time (radio's own WiFi)
 1. On the radio tap **MENU**, then the **WIFI** key, then **BROWSER UPDATE**. The screen shows a WiFi name, a password and a web address.
-2. On your Mac click the **WiFi icon** at the top of the screen, pick **ATS25X1-UPDATE** and type the password from the radio. (If the Mac says "no internet", that's fine. Stay connected.)
+2. On your Mac click the **WiFi icon** at the top of the screen, pick **MIKA-ATS25X1-UPDATE** and type the password from the radio. (If the Mac says "no internet", that's fine. Stay connected.)
 3. Open **Chrome, Edge, Firefox or Safari**. Type **http://192.168.4.1** in the address bar and press Return.
 4. Click **Choose File**, pick **ats25x1_update_vX.Y.bin** from the Desktop, then click **UPLOAD**.
 5. Wait for the bar to fill (about 30 seconds). **Don't turn off the radio.** It says "DONE - RESTARTING" and starts with the new firmware.
@@ -142,7 +142,7 @@ On that same web page, scroll down to the **Home WiFi** box, type your home WiFi
 
 From then on, when you open **BROWSER UPDATE** from the WIFI menu:
 - The radio joins your home WiFi by itself (your Mac never has to leave its normal WiFi).
-- On your Mac open **http://ats25x1.local** in your browser. (If that doesn't open, use the address the radio shows under "or http://...".)
+- On your Mac open **http://mika-ats25x1.local** in your browser. (If that doesn't open, use the address the radio shows under "or http://...".)
 - The browser asks you to sign in. Type **radio** as the user name and the **8-digit PIN shown on the radio** as the password. (The PIN is new every time.)
 - Then pick the file and click UPLOAD, same as before.
 

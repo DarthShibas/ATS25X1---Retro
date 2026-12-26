@@ -1,6 +1,6 @@
-# ATS25X1 Retro firmware
+# MIKA ATS25X1 firmware
 
-Custom firmware for the **ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob). It gives the radio a retro analogue-dial look, a much more stable FM RDS display, and a built-in web page for updating and setting up the radio from any browser.
+Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob). It gives the radio a analogue-dial look, a much more stable FM RDS display, and a built-in web page for updating and setting up the radio from any browser.
 
 **Features:** FM with RDS (station name, call letters, radio text, genre), AM, shortwave and SSB (LSB/USB), 36 presets, seek scan, shortwave station guide with best-bands-now hint, update from GitHub, sleep timer, clock and weather over WiFi, several themes, battery readout, and over-the-air updates from your browser.
 
@@ -97,8 +97,8 @@ Every new version appears on the [Releases page](https://github.com/DarthShibas/
 
 1. On the radio: **MENU > WIFI** key (bottom of the menu) > **BROWSER UPDATE**.
 2. The screen shows the address to open.
-   - **Radio's own WiFi (first time):** join the WiFi network **ATS25X1-UPDATE** on your computer or phone with the password shown on the radio, then open **http://192.168.4.1**.
-   - **Your home WiFi (after you have saved it, see below):** the radio joins your WiFi by itself. Open **http://ats25x1.local**, or the address shown on the radio's screen.
+   - **Radio's own WiFi (first time):** join the WiFi network **MIKA-ATS25X1-UPDATE** on your computer or phone with the password shown on the radio, then open **http://192.168.4.1**.
+   - **Your home WiFi (after you have saved it, see below):** the radio joins your WiFi by itself. Open **http://mika-ats25x1.local**, or the address shown on the radio's screen.
 3. The browser asks you to sign in. User name: **radio**. Password: your **web password** (see below), or the 8-digit PIN shown on the radio until you set one.
 4. Choose the `.bin` file and click **UPLOAD**. Wait for the bar to fill (about 30 seconds) and do not switch the radio off. The radio says it is done and restarts.
 5. On the radio, the bottom buttons are **CANCEL** (leave the update screen and go back to the main screen, no restart) and **DONE RESTART**.
@@ -147,5 +147,5 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 | `Failed to connect to ESP32` | Unplug and replug, retry; run the command again |
 | Flash finished but screen stays black | Open an issue with your board photos; the backlight polarity can be changed in the menu or source |
 | No sound | Volume up, MENU > SYSTEM > HW MUTE PIN (try HIGH, then LOW) if your board has an external mute pin |
-| Web page will not open | Make sure the computer is on the same WiFi, or on ATS25X1-UPDATE; try `http://192.168.4.1` |
+| Web page will not open | Make sure the computer is on the same WiFi, or on MIKA-ATS25X1-UPDATE; try `http://192.168.4.1` |
 | Want the stock firmware back | Flash `ats25x1_backup.bin` as shown above |

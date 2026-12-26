@@ -33,6 +33,6 @@ jobs:
           python3 ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32 merge_bin -o "ats25x1_full_install_v${VER}.bin" --flash_mode dio --flash_freq 40m --flash_size 4MB 0x1000 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin 0x10000 $B/firmware.bin
           ls -l *.bin
           gh release delete "v${VER}" -y --cleanup-tag || true
-          gh release create "v${VER}" "ats25x1_update_v${VER}.bin" "ats25x1_full_install_v${VER}.bin" --title "ATS25X1 Retro v${VER}" --notes "ats25x1_update_vX.Y.bin: upload on the radio (MENU > WIFI > FIRMWARE UPDATE). ats25x1_full_install_vX.Y.bin: first install over USB from the stock firmware (see README)." --target "${GITHUB_SHA}"
+          gh release create "v${VER}" "ats25x1_update_v${VER}.bin" "ats25x1_full_install_v${VER}.bin" --title "MIKA ATS25X1 v${VER}" --notes "ats25x1_update_vX.Y.bin: upload on the radio (MENU > WIFI > BROWSER UPDATE). ats25x1_full_install_vX.Y.bin: first install over USB from the stock firmware (see README)." --target "${GITHUB_SHA}"
 
 # The firmware is built on every push that changes more than the documents.
