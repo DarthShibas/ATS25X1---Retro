@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.12"
+#define FW_VERSION "6.13"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -2378,12 +2378,13 @@ static void infoDraw(bool full) {                         // SYSTEM INFO screen 
     drawKey(84, 196, 110, 40, "RDS TEST", nullptr, false);
     drawKey(198, 196, 120, 40, "FW UPDATE", nullptr, false);
   }
-  static const char *L[9] = {"FIRMWARE", "BUILD", "CHIP", "FLASH", "MEMORY", "UPTIME", "BATTERY", "TIME LEFT", "WIFI"};
+  static const char *L[9] = {"", "CLOCK", "WEATHER", "PRESETS", "MEMORY", "UPTIME", "BATTERY", "TIME LEFT", "WIFI"};
   char v[9][40];
-  snprintf(v[0], 40, "v" FW_VERSION "  SSB %s", SSB_ENABLED ? "ON" : "OFF");
-  snprintf(v[1], 40, "%s", __DATE__ " " __TIME__);
-  snprintf(v[2], 40, "%s r%u  %u MHz", ESP.getChipModel(), (unsigned)ESP.getChipRevision(), (unsigned)ESP.getCpuFreqMHz());
-  snprintf(v[3], 40, "%u MB", (unsigned)(ESP.getFlashChipSize() / (1024 * 1024)));
+  snprintf(v[0], 40, "MIKA ATS25X1 V" FW_VERSION "   SSB %s", SSB_ENABLED ? "ON" : "OFF");
+  if (timeSynced) { time_t t = time(nullptr); struct tm tmv; localtime_r(&t, &tmv); strftime(v[1], 40, "%H:%M  %a %b %d", &tmv); }
+  else snprintf(v[1], 40, "not set yet");
+  if (wxValid) snprintf(v[2], 40, "%d F / %d C", (int)lroundf(wxTempC * 9.0f / 5.0f + 32.0f), (int)lroundf(wxTempC)); else snprintf(v[2], 40, "no data yet");
+  { int n = 0; for (int k = 0; k < MEM_SLOTS; k++) if (mems[k].used) n++; snprintf(v[3], 40, "%d of %d stored", n, (int)MEM_SLOTS); }
   snprintf(v[4], 40, "%u KB free (low %u)", (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024));
   { uint32_t s = millis() / 1000; snprintf(v[5], 40, "%ud %02uh %02um %02us", (unsigned)(s / 86400), (unsigned)(s / 3600 % 24), (unsigned)(s / 60 % 60), (unsigned)(s % 60)); }
   snprintf(v[6], 40, "%.2fV %u%% %s", batV, (unsigned)batP, charging ? "CHG" : "BATT"); { char t[24]; snprintf(t, sizeof t, " pin%umV", (unsigned)chgMv); strncat(v[6], t, 39 - strlen(v[6])); }
@@ -2393,6 +2394,7 @@ static void infoDraw(bool full) {                         // SYSTEM INFO screen 
   if (WiFi.status() == WL_CONNECTED) snprintf(v[8], 40, "%.14s %ddBm", WiFi.SSID().c_str(), (int)WiFi.RSSI()); else snprintf(v[8], 40, "%s", wifiUp ? "CONNECTING" : "OFF");
   for (int i = 0; i < 9; i++) {
     int y = 32 + i * 18;
+    if (i == 0) { tft.fillRect(0, y - 8, 320, 16, C_BG); txt(v[0], 8, y, 2, C_AMBER, C_BG, ML_DATUM, 308); continue; }     // title line uses the full width
     if (full) txt(L[i], 8, y, 2, C_CREAM, C_BG, ML_DATUM);
     tft.fillRect(100, y - 8, 220, 16, C_BG);
     txt(v[i], 100, y, 2, C_AMBER, C_BG, ML_DATUM, 218);

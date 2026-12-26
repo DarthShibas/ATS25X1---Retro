@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.13
+- SYSTEM screen: title line is now "MIKA ATS25X1 V" and the version. BUILD, CHIP and FLASH rows were dropped; CLOCK, WEATHER and PRESETS rows were added.
+
 ## 6.12
 - Touch the big frequency on the main screen to type a frequency on a keypad.
 - MENU > TOOLS > PRESET SCAN: steps through your saved presets, 6 seconds each, until you touch the screen or turn the knob.
