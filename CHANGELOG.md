@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.31
+- Pop when going from FM to a HAM band and from a HAM band back to broadcast: loading the SSB patch powers the chip up twice more, at full volume. The chip is now muted right after each of those power-ups.
+
 ## 6.30
 - BFO fine tuning for SSB (ham bands and shortwave in LSB / USB): press the knob to move the focus tune -> volume -> BFO. The top bar then shows B+0 and the knob changes the BFO offset in 10 Hz steps (up to 3000 Hz either way). Tap the readout to set it back to 0. The setting is saved. Focus returns to tuning after 5 seconds.
 

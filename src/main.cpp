@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.30"
+#define FW_VERSION "6.31"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -732,7 +732,9 @@ static void loadSSB() {
   serviceMain();
   rx.setMaxDelayPowerUp(10);                       // the patch loader needs the normal wait
   rx.queryLibraryId();
+  rx.setAudioMute(true); rx.setVolume(0);
   rx.patchPowerUp();
+  rx.setAudioMute(true); rx.setVolume(0);          // the chip comes up at full volume: silence it at once
   delay(50);
   rx.downloadPatch(ssb_patch_content, (uint16_t)sizeof(ssb_patch_content));
   rx.setSSBConfig(ssbBwIdx, 1, 0, 1, 0, 1);
