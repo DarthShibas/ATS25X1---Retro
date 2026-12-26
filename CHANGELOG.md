@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.29
+- Each band now remembers the last frequency (and mode) you used on it, also after a restart. Choosing FM no longer jumps back to 98.1 MHz.
+
 ## 6.28
 - Pop when selecting FM, or leaving FM for MW / LW: the chip lowers its volume gradually, and it was powered down before that finished, which cuts a loud FM signal off abruptly. The radio now waits for the mute to finish first.
 

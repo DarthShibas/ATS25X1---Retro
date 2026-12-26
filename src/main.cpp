@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.28"
+#define FW_VERSION "6.29"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -200,6 +200,8 @@ static const Band bands[] = {
   {"CB 11m",   26965000UL,  27405000UL,  27185000UL, M_AM, 5000},
 };
 static const uint8_t NB = sizeof(bands) / sizeof(bands[0]);
+struct BandLast { uint32_t hz; uint8_t mode; };           // the frequency and mode last used on each band
+static BandLast bandLast[48];                             // NB is below 48; hz 0 = never used
 static const uint8_t BAND_FM = 0, BAND_MW = 2;
 
 static const char *MODE_NAMES[] = {"FM", "AM", "LSB", "USB"};
@@ -251,6 +253,7 @@ static bool uiReady = false;      // main screen has been drawn at least once
 
 static uint8_t  bandIdx = 0, mode = M_FM, chipMode = CM_FM;
 static uint32_t fHz = 98100000UL, stepHz = 100000;
+static void rememberBand() { if (bandIdx < 48) { bandLast[bandIdx].hz = fHz; bandLast[bandIdx].mode = mode; } }
 static uint8_t  vol = 18, amBwIdx = 1, ssbBwIdx = 1, bright = 8, nightDim = 0;
 static bool     muted = false, focusVol = false, ssbLoaded = false;
 static uint32_t focusAt = 0;                           // last time the knob was used while it controls volume
@@ -498,6 +501,8 @@ static void pollBattery() {
 static void loadSettings() {
   bandIdx  = prefs.getUChar("band", 0);
   fHz      = prefs.getUInt("freq", 98100000UL);
+  memset(bandLast, 0, sizeof(bandLast));
+  if (prefs.getBytesLength("blast") == sizeof(bandLast)) prefs.getBytes("blast", bandLast, sizeof(bandLast));
   mode     = prefs.getUChar("mode", M_FM);
   stepHz   = prefs.getUInt("step", 200000);
   vol      = prefs.getUChar("vol30", 18);
@@ -577,6 +582,8 @@ static void loadSettings() {
 }
 static void saveSettings() {
   prefs.putUChar("band", bandIdx);
+  rememberBand();
+  prefs.putBytes("blast", bandLast, sizeof(bandLast));
   prefs.putUInt("freq", fHz);
   prefs.putUChar("mode", mode);
   prefs.putUInt("step", stepHz);
@@ -838,13 +845,16 @@ static void cycleStep() {
   markSave();
 }
 static void selectBand(uint8_t idx) {
+  rememberBand();                                       // keep where we were on the band we are leaving
   bandIdx = idx;
   const Band &b = bands[idx];
   mode = b.defMode;
+  fHz = b.defHz;
+  const BandLast &bl = bandLast[idx < 48 ? idx : 0];
+  if (bl.hz >= b.minHz && bl.hz <= b.maxHz && bl.mode <= M_USB && (bl.mode == M_FM) == (idx == BAND_FM)) { fHz = bl.hz; mode = bl.mode; }
 #if !SSB_ENABLED
   if (mode >= M_LSB) mode = M_AM;
 #endif
-  fHz = b.defHz;
   stepHz = defaultStep();
   applyMode();
   markSave();
@@ -2116,6 +2126,7 @@ static void drawMem() {
   drawKey(218, 196, 100, 40, "BACK", nullptr, false);
 }
 static void recallMem(uint8_t slot) {                 // tune to a stored preset and redraw the main screen
+  rememberBand();
   bandIdx = mems[slot].band < NB ? mems[slot].band : 0;
   mode = mems[slot].mode;
   fHz = mems[slot].fHz;
@@ -2186,6 +2197,7 @@ static bool tuneTyped(const char *s) {
   if (h >= bands[BAND_FM].minHz && h <= bands[BAND_FM].maxHz) { nm = M_FM; h = (h + 5000UL) / 10000UL * 10000UL; }
   else if (h >= 150000UL && h <= 30000000UL) { nm = (mode == M_FM) ? M_AM : mode; h = (h + 500UL) / 1000UL * 1000UL; }
   else return false;
+  rememberBand();
   bandIdx = bandForFreq(h, nm);
   mode = nm;
   fHz = h;
