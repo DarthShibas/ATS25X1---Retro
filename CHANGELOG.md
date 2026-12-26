@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.15
+- FW UPDATE now looks for new versions in the renamed GitHub repository (MIKA-ATS25X1). Versions before 6.15 still find updates through GitHub's automatic redirect.
+
 ## 6.14
 - The radio and firmware are now called MIKA ATS25X1 (boot screen, update web page, WiFi names). Its own WiFi is MIKA-ATS25X1-UPDATE and the home-WiFi address is http://mika-ats25x1.local. The "Retro" dial style is now called Classic.
 - The loud pop at power-on is fixed: the chip is muted the moment it starts and the sound fades in after the tuner has settled, which also retunes the station once more so it no longer starts as static.

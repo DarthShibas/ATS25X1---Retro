@@ -56,7 +56,7 @@
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.14"
+#define FW_VERSION "6.15"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -3555,8 +3555,9 @@ static void uiSpritesBack() {
   if (!tickOk) tickCreate(tickAW);
 }
 // ================================================================ UPDATE FROM GITHUB (on the radio, no computer needed)
-#define GH_RELEASE_API "https://api.github.com/repos/DarthShibas/ATS25X1---Retro/releases/latest"
-#define GH_DOWNLOAD_PREFIX "https://github.com/DarthShibas/ATS25X1---Retro/releases/download/"
+#define GH_RELEASE_API "https://api.github.com/repos/DarthShibas/MIKA-ATS25X1/releases/latest"
+#define GH_DOWNLOAD_PREFIX "https://github.com/DarthShibas/MIKA-ATS25X1/releases/download/"
+#define GH_DOWNLOAD_PREFIX_OLD "https://github.com/DarthShibas/ATS25X1---Retro/releases/download/"
 static void ghScreen(const char *l1, const char *l2, const char *l3, uint16_t col) {
   tft.fillScreen(C_BG);
   tft.fillRect(0, 0, 320, 20, C_PANEL);
@@ -3638,7 +3639,7 @@ static void ghUpdate() {
           k += 24; int b = body.indexOf('"', k);
           if (b < 0) break;
           String u = body.substring(k, b);
-          if (u.indexOf("/ats25x1_update_v") >= 0 && u.startsWith(GH_DOWNLOAD_PREFIX) && u.length() < sizeof url) { snprintf(url, sizeof url, "%s", u.c_str()); break; }
+          if (u.indexOf("/ats25x1_update_v") >= 0 && (u.startsWith(GH_DOWNLOAD_PREFIX) || u.startsWith(GH_DOWNLOAD_PREFIX_OLD)) && u.length() < sizeof url) { snprintf(url, sizeof url, "%s", u.c_str()); break; }
           k = b;
         }
       }
