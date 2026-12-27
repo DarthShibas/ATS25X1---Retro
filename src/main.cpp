@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.35"
+#define FW_VERSION "6.36"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -3932,7 +3932,7 @@ static void saverDraw() {
     saverSpr.drawString("NO WEATHER YET", 4, 32, 2);
   }
   saverSpr.setSwapBytes(true);
-  drawMika(saverSpr, SV_W - 4 - MIKA_SMALL_W, 0, MIKA_SMALL, MIKA_SMALL_W);   // MIKA fox, version underneath
+  drawMika(saverSpr, SV_W - 4 - MIKA_SMALL_W, 0, MIKA_SMALL, MIKA_SMALL_W);   // MIKA icon, version underneath
   saverSpr.setTextDatum(TC_DATUM);
   saverSpr.setTextColor(C_CREAM, C_BG);
   saverSpr.drawString("V" FW_VERSION, SV_W - 4 - MIKA_SMALL_W / 2, 62, 2);
@@ -4177,7 +4177,7 @@ static void splash() {
   tft.fillScreen(panel);
   tft.fillRect(12, 8, 296, 224, C_BRASS);
   tft.fillRect(16, 12, 288, 216, panel);
-  drawMika(tft, 160 - MIKA_BIG_W / 2, 18, MIKA_BIG, MIKA_BIG_W);   // MIKA fox on every boot screen
+  drawMika(tft, 160 - MIKA_BIG_W / 2, 18, MIKA_BIG, MIKA_BIG_W);   // MIKA icon on every boot screen
   tft.setTextSize(2);
   tft.setTextSize(1);
   txt("MIKA", 160, 94, 4, subC, panel, MC_DATUM);

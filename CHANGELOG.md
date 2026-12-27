@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.36
+- A new MIKA icon, a Shiba Inu instead of the fox: on the start screens, the screensaver and the FIRMWARE UPDATE screen.
+
 ## 6.35
 - Pop when switching LSB <-> USB: the chip was powered up again for every sideband change. The sideband is now simply changed in the next tune command, with no power-up.
 

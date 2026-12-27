@@ -1,4 +1,6 @@
-# MIKA v6.35 for the ATS25X1
+<img src="images/icon.png" width="128" alt="MIKA">
+
+# MIKA v6.36 for the ATS25X1
 
 Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob): an analogue-dial look, a much more
 stable RDS display, and updates over the air. Independent and unofficial.
@@ -20,9 +22,9 @@ stable RDS display, and updates over the air. Independent and unofficial.
 - **Clock and weather** over WiFi, screensaver, night dimming and a sleep timer
 - **A page in the browser** for settings, presets, station names, and backup and restore
 
-## New in v6.35
+## New in v6.36
 
-- The pop when switching between LSB and USB: the chip was powered up again for every change. Now it is only told the new sideband
+- A new MIKA icon, a Shiba Inu, on the start screens, the screensaver and the FIRMWARE UPDATE screen
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
