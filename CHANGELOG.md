@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.38
+- RDS: the chip's RDS decoder is now switched on again after the chip has settled, at power-on and after every change to FM. A setting sent too early after a chip power-up could be lost, which would leave the green RDS indicator off.
+
 ## 6.37
 - Weather now refreshes every 10 minutes (it was every 30). The clock is checked at the same time. A failed update is retried after 2 minutes.
 

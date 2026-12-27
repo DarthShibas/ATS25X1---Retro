@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.37"
+#define FW_VERSION "6.38"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -788,6 +788,11 @@ static bool autoMonoForced = false;
 static uint8_t amLo = 0, amHi = 0;
 static void applyFmSound() { autoMonoForced = false; amLo = amHi = 0; if (mode == M_FM) fmStereoCtl(rx, fmSnd != 1, 0); }
 static bool bootDone = false;                   // false while setup() runs: it fades the sound in itself
+static void rdsConfigApply() {                  // switch the chip's RDS decoder on (and again after the chip has settled: a setting sent too early can be lost)
+  static const uint8_t RE[3] = {2, 1, 0};     // how many corrected bit errors a block may have
+  rx.setRdsConfig(1, RE[rdsQ], RE[rdsQ], RE[rdsQ], RE[rdsQ]);
+  rx.setFifoCount(1);
+}
 static void applyMode() {                       // full (re)configuration of the chip
   if (mode < M_LSB) focusBfo = false;
   rx.setAudioMute(true); rx.setVolume(0);       // silent first: the library restores this volume after every chip power-up, so no pop
@@ -800,8 +805,7 @@ static void applyMode() {                       // full (re)configuration of the
   if (mode == M_FM) {
     if (chipMode == CM_FM) rx.setFrequency((uint16_t)(fHz / 10000UL));     // chip is already in FM: no power-down / power-up, so no pop
     else rx.setFM((uint16_t)(b.minHz / 10000UL), (uint16_t)(b.maxHz / 10000UL), (uint16_t)(fHz / 10000UL), (uint16_t)(stepHz / 10000UL));
-    { static const uint8_t RE[3] = {2, 1, 0}; rx.setRdsConfig(1, RE[rdsQ], RE[rdsQ], RE[rdsQ], RE[rdsQ]); }   // how many corrected bit errors a block may have
-    rx.setFifoCount(1);
+    rdsConfigApply();
     applyFmSound();
     chipMode = CM_FM; ssbLoaded = false;
   } else if (mode == M_AM) {
@@ -827,6 +831,7 @@ static void applyMode() {                       // full (re)configuration of the
   if (bootDone) {                               // bring the sound back softly once the chip has settled
     delay(90);
     tuneRadio();                                // tune again now that the chip has settled (the power-up wait is short)
+    if (mode == M_FM) rdsConfigApply();
     rx.setAudioMute(false);
     uint8_t tv = chipVolume();
     for (int i = 1; i <= 4; i++) { rx.setVolume((uint8_t)((uint16_t)tv * i / 4)); delay(12); }
@@ -4292,6 +4297,7 @@ void setup() {
   rx.setAudioMute(true); rx.setVolume(0);
   delay(350);                                        // let the tuner settle, then tune again (the first tune after power-up can miss the station)
   tuneRadio();
+  if (mode == M_FM) rdsConfigApply();
   delay(120);
   rx.setAudioMute(false);
   { uint8_t tv = chipVolume();                       // fade the sound in instead of switching it on
