@@ -1,0 +1,19 @@
+{
+ "version": [
+  "src/main.cpp",
+  "#define FW_VERSION \"([\\d.]+)\""
+ ],
+ "firmware": "",
+ "changelog": "{v}",
+ "headings": [
+  "Highlights",
+  "New in v{v}",
+  "Install",
+  "Updating",
+  "Buttons and settings",
+  "What it can't do",
+  "Build",
+  "The other radios"
+ ],
+ "pictures": null
+}

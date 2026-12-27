@@ -1,14 +1,30 @@
-# MIKA ATS25X1 firmware
+# MIKA v6.35 for the ATS25X1
 
-Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob). It gives the radio a analogue-dial look, a much more stable FM RDS display, and over-the-air updates: once it is installed you never need a cable or a computer again. On the radio choose **MENU > SYSTEM > FW UPDATE** and it downloads and installs the newest version from this page by itself. (A browser update page is still there as a backup, and it also sets up the radio.)
+Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob): an analogue-dial look, a much more
+stable RDS display, and updates over the air. Independent and unofficial.
 
-**Features:** FM with RDS (station name, call letters, radio text, genre), AM, shortwave and SSB (LSB/USB), 36 presets, seek scan, shortwave station guide with best-bands-now hint, over-the-air update from GitHub (FW UPDATE), sleep timer, clock and weather over WiFi, several themes, battery readout, and a browser page for settings and manual updates.
+> This is a hobby project written for one radio and tested by one person. Always make a backup of the stock firmware first (step 1 of
+> [Install](#install)). You can always go back to it.
 
-> This is a hobby project written for one radio and tested by one person. Always make a backup of the stock firmware first (step 1 below). You can always go back to it.
+## Highlights
 
-Release notes are in [CHANGELOG.md](CHANGELOG.md). A very detailed Mac walk-through for building from source is in [INSTALL_MAC.md](INSTALL_MAC.md).
+- **Updates itself:** MENU > SYSTEM > **FW UPDATE** gets the newest version from this page over your WiFi. No cable, no computer
+- **FM with RDS** that holds still: station name, call letters, radio text and kind of program
+- **AM, shortwave, long wave and SSB** (LSB and USB), with fine tuning in 10 Hz steps
+- **Every band remembers** its last frequency and mode, also after a restart
+- **36 presets**, seek scan, and a preset scan that plays each one for 6 seconds
+- **Shortwave guide** with the bands that are likely open right now
+- **Three dials:** Classic, Graph (a scan of the band) and Trend (signal strength over time)
+- **Thirteen themes:** Default, Spring, Summer, Autumn, Winter, Sunset, Neon, Holidays, Halloween, Shiba Inu, Fri 13, Night Red and
+  Night Green
+- **Clock and weather** over WiFi, screensaver, night dimming and a sleep timer
+- **A page in the browser** for settings, presets, station names, and backup and restore
 
----
+## New in v6.35
+
+- The pop when switching between LSB and USB: the chip was powered up again for every change. Now it is only told the new sideband
+
+All versions are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Which radios does this work with?
 
@@ -44,11 +60,11 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md). A very detailed Mac walk-thro
 
 If you try another board, back up its stock firmware first. A wrong pin usually gives a black screen or "radio chip not found", not damage, and flashing your backup puts it back. Reports of other boards that work are welcome as issues.
 
----
+## Install
 
-## 1. Install over the stock firmware (first time, USB cable)
+The first time, over the stock firmware, with a USB cable.
 
-The stock firmware cannot load this firmware over WiFi, so the first install uses the USB-C cable. After that you never need the cable again (see section 2).
+The stock firmware cannot load this firmware over WiFi, so the first install uses the USB-C cable. After that you never need the cable again (see [Updating](#updating)).
 
 **You need:** the radio, a USB-C **data** cable (some cables only charge), a computer (Mac, Windows or Linux), and Python 3.
 
@@ -73,7 +89,7 @@ Do not unplug the cable until it says "Hash of data verified" and the radio rest
 
 *No command line?* Chrome or Edge can flash it too: open <https://espressif.github.io/esptool-js/>, click **Connect**, choose the radio's port, set the flash address to `0x0`, pick the `ats25x1_full_install` file and click **Program**.
 
-*Prefer to build it yourself?* Install [PlatformIO](https://platformio.org), clone this repository, and run `pio run -t upload --upload-port YOUR-PORT`. SSB (LSB/USB) is included automatically. The Mac guide in `INSTALL_MAC.md` explains every step.
+*Prefer to build it yourself?* See [Build](#build).
 
 ### Step 3: First start
 The radio shows a splash screen with the software version, then asks you to tap the corner markers (touch calibration). After that you get the dial. Turn the knob to tune, press the knob to switch between tuning and volume (it returns to tuning after 5 seconds), tap the keys on the screen.
@@ -85,9 +101,9 @@ The radio shows a splash screen with the software version, then asks you to tap 
 esptool.py --chip esp32 --port YOUR-PORT --baud 460800 write_flash 0x0 ats25x1_backup.bin
 ```
 
----
+## Updating
 
-## 2. Updating later (no cable)
+No cable needed.
 
 **On the radio itself:** MENU > **SYSTEM** key > **FW UPDATE**. The radio joins your saved home WiFi, tells you if a newer version exists, and installs it when you tap INSTALL. (Save your WiFi first under MENU > WIFI > WIFI CHANGE.)
 
@@ -114,9 +130,33 @@ In **MENU > WIFI** there is a small WiFi menu:
 
 Your home WiFi is used for the clock, weather and the update page. The password is stored on the radio, so only save a network you are happy to have stored there.
 
----
+## Buttons and settings
 
-## 3. What you can do on the web page
+| Control | Does |
+|---|---|
+| Turn the knob | Tune, or volume when VOL is chosen |
+| Press the knob | Tuning, volume, and in LSB and USB the fine tuning (BFO). It returns to tuning after 5 seconds |
+| Hold the knob | Mute |
+| Touch the big frequency | Type a frequency |
+| Hold the big frequency | Save the station as a preset |
+| Hold a preset | Save the station there |
+| Touch the dial | Go to that frequency |
+| BAND, MODE, STEP, MEM, MENU | The keys on the screen |
+| `<<` and `>>` | Next station on FM and MW, fast tuning elsewhere |
+
+### Handy screens
+
+- **MENU:** touch the **MENU** key. Pages: DISPLAY, RADIO, SETTINGS (plus the WIFI menu). Technical settings (knob direction, backlight polarity, SSB tuning direction, hardware mute pin, RDS accuracy, seek level, FM sound, time zone and more) are no longer in the menu; the clock, weather, battery and charge detection run by themselves. The rarely needed ones can still be changed on the update web page (see [The web page](#the-web-page)). Leaving the menu always returns to page 1 next time.
+- **SYSTEM key (bottom of menu page 1):** system information (version, memory, battery, time left, WiFi) and the **FW UPDATE** key.
+- **Type a frequency:** touch the big frequency on the main screen. Type it with a dot for MHz (`99.5`, `9.65`). Without a dot, FM takes tenths of a MHz (`995`) and AM/SW takes kHz (`9650`). GO tunes, CANCEL leaves.
+- **PRESET SCAN (MENU > RADIO):** plays each saved preset for 6 seconds in turn. Touch the screen or turn the knob to stop on the one you like.
+- **NIGHT DIM (MENU > SETTINGS):** keeps the screen dim between 22:00 and 06:00 (needs the clock to be set).
+- **Touch calibration:** hold the knob pressed while switching the radio on.
+- **Scan the band again:** in GRAPH dial style, long-press the graph. It sweeps the band silently and returns to your station.
+- **BFO fine tune (LSB/USB):** press the knob until the top bar shows B+0, then turn the knob (10 Hz steps). Tap the readout to reset it.
+- **Charging:** the green bolt next to the battery means USB power is detected (it watches the battery voltage, because this board has no charge signal pin).
+
+### The web page
 
 Open the same page as for updating (**MENU > WIFI > BROWSER UPDATE**, then the address above). Besides the firmware upload it has:
 
@@ -128,19 +168,11 @@ Open the same page as for updating (**MENU > WIFI > BROWSER UPDATE**, then the a
 
 Leave the page with **CANCEL** on the radio (everything returns to normal), or **DONE RESTART** to apply theme and dial changes.
 
----
+## What it can't do
 
-## 4. Handy screens
-
-- **MENU:** touch the **MENU** key. Pages: DISPLAY, RADIO, SETTINGS (plus the WIFI menu). Technical settings (knob direction, backlight polarity, SSB tuning direction, hardware mute pin, RDS accuracy, seek level, FM sound, time zone and more) are no longer in the menu; the clock, weather, battery and charge detection run by themselves. The rarely needed ones can still be changed on the update web page (see below). Leaving the menu always returns to page 1 next time.
-- **SYSTEM key (bottom of menu page 1):** system information (version, memory, battery, time left, WiFi) and the **FW UPDATE** key.
-- **Type a frequency:** touch the big frequency on the main screen. Type it with a dot for MHz (`99.5`, `9.65`). Without a dot, FM takes tenths of a MHz (`995`) and AM/SW takes kHz (`9650`). GO tunes, CANCEL leaves.
-- **PRESET SCAN (MENU > RADIO):** plays each saved preset for 6 seconds in turn. Touch the screen or turn the knob to stop on the one you like.
-- **NIGHT DIM (MENU > SETTINGS):** keeps the screen dim between 22:00 and 06:00 (needs the clock to be set).
-- **Touch calibration:** hold the knob pressed while switching the radio on.
-- **Scan the band again:** in GRAPH dial style, long-press the graph. It sweeps the band silently and returns to your station.
-- **BFO fine tune (LSB/USB):** press the knob until the top bar shows B+0, then turn the knob (10 Hz steps). Tap the readout to reset it.
-- **Charging:** the green bolt next to the battery means USB power is detected (it watches the battery voltage, because this board has no charge signal pin).
+- It only receives, and only what the Si4732 can: no VHF or UHF two-way radio, no DMR
+- The board has no charge signal. The charging bolt is worked out from the battery's voltage
+- Weather needs your home WiFi
 
 ## Troubleshooting
 
@@ -152,3 +184,20 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 | No sound | Check the volume and that the radio is not muted (long-press the knob) |
 | Web page will not open | Make sure the computer is on the same WiFi, or on MIKA-ATS25X1-UPDATE; try `http://192.168.4.1` |
 | Want the stock firmware back | Flash `ats25x1_backup.bin` as shown above |
+
+## Build
+
+Install [PlatformIO](https://platformio.org), clone this repository, and run `pio run -t upload --upload-port YOUR-PORT`. SSB (LSB/USB) is included automatically. The Mac guide in `INSTALL_MAC.md` explains every step.
+
+`make_update.sh` builds an update file on a Mac. GitHub builds and releases every new version by itself. `tools/check_page.py` checks that
+this page belongs to the current version.
+
+## The other radios
+
+| Radio | Firmware |
+|---|---|
+| Radtel RT-752 | [MIKA-RT-752](https://github.com/DarthShibas/MIKA-RT-752) |
+| Radtel RT-890 | [MIKA-RT-890](https://github.com/DarthShibas/MIKA-RT-890) |
+| Radtel RT-4D, and the Mac program for all of them | [KITSUNE-RT-4D](https://github.com/DarthShibas/KITSUNE-RT-4D) |
+| KSUN UV60D (Quansheng UV-K5) | [KITSUNE-UV-60D](https://github.com/DarthShibas/KITSUNE-UV-60D) |
+| MIKA ATS25X1, a receiver | [MIKA-ATS25X1](https://github.com/DarthShibas/MIKA-ATS25X1) |
