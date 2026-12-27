@@ -1,6 +1,6 @@
 # Release notes
 
-Each new version appears on the Releases page. Older versions are not kept.
+Each new version appears on the Releases page.
 
 ## 6.41
 - The screensaver shows the battery: a symbol and the percent under the weather, with the green bolt while charging.

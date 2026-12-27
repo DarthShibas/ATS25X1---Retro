@@ -12,7 +12,7 @@ stable RDS display, and updates over the air. Independent and unofficial.
 
 - **Updates itself:** MENU > SYSTEM > **FW UPDATE** gets the newest version from this page over your WiFi. No cable, no computer
 - **FM with RDS** that holds still: station name, call letters, radio text and kind of program
-- **AM, shortwave, long wave and SSB** (LSB and USB), with fine tuning in 10 Hz steps
+- **AM, shortwave, long wave and SSB** (LSB and USB), with BFO fine tuning in 10 Hz steps
 - **Every band remembers** its last frequency and mode, also after a restart
 - **36 presets**, seek scan, and a preset scan that plays each one for 6 seconds
 - **Shortwave guide** with the bands that are likely open right now
@@ -46,16 +46,15 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 |---|---|
 | Radio chip I2C | SDA 21, SCL 22, reset 12 |
 | Knob | A 17, B 16, push switch 33 |
-| Battery sense | GPIO 35 (divider 2.0, adjustable in MENU) |
-| Backlight | GPIO 14, active LOW (changeable in MENU) |
-| Audio mute | GPIO 27 (off by default) |
+| Battery sense | GPIO 35 (divider 2.0, fine adjust on the web page) |
+| Backlight | GPIO 14, active LOW (changeable on the web page) |
 | Screen | ILI9341 320x240, SPI MISO 19, MOSI 23, SCLK 18, CS 15, DC 2, RST 4 (set in `platformio.ini`) |
 | Touch | XPT2046, CS 5 |
 | Flash | 4 MB with the layout in `partitions_ats25x1.csv` |
 
 ### Things that differ between boards
-- **Charging indicator:** the ATS25X1 has no usable charge signal, so the bolt is detected from a jump in battery voltage. A board with a real charge pin may need a different setting (MENU > ADVANCED > CHARGE SENSE).
-- **Backlight polarity, knob direction and knob steps:** all changeable in the menu if the screen stays dark or the knob feels backwards.
+- **Charging indicator:** the ATS25X1 has no usable charge signal, so the bolt is detected from a jump in battery voltage. A board with a real charge pin may need a different setting (web page > Charge sense).
+- **Backlight polarity, knob direction and knob steps:** all changeable on the web page (Radio settings) if the knob feels backwards; if the screen stays dark, see the troubleshooting table.
 - **Screen colours or orientation:** `SCREEN_ROTATION`, `INVERT_DISPLAY` and the RGB order flag in `platformio.ini`.
 - **SSB:** needs the Si4732/Si4735 patch, which the build includes automatically.
 - **Flash size and partitions:** a board with different flash or an app size that does not fit would need its own partition file.
@@ -182,7 +181,7 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 |---|---|
 | Computer does not see the radio | Use a data cable, another USB port, power switch ON, install the CH340 driver |
 | `Failed to connect to ESP32` | Unplug and replug, retry; run the command again |
-| Flash finished but screen stays black | Open an issue with your board photos; the backlight polarity can be changed in the menu or source |
+| Flash finished but screen stays black | Open an issue with your board photos; the backlight polarity can be changed in the source (`blActiveHigh`) |
 | No sound | Check the volume and that the radio is not muted (long-press the knob) |
 | Web page will not open | Make sure the computer is on the same WiFi, or on MIKA-ATS25X1-UPDATE; try `http://192.168.4.1` |
 | Want the stock firmware back | Flash `ats25x1_backup.bin` as shown above |
