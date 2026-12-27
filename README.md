@@ -174,6 +174,7 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 - It only receives, and only what the Si4732 can: no VHF or UHF two-way radio, no DMR
 - The board has no charge signal. The charging bolt is worked out from the battery's voltage
 - Weather needs your home WiFi
+- A short click can be heard when the radio chip has to restart: at power-on, and when changing between FM, AM and SSB. Changing bands inside one group (for example within shortwave, or LSB to USB) is quiet. Muting cannot hide it, so it would need a small hardware change
 
 ## Troubleshooting
 
