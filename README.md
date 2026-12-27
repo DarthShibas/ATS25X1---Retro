@@ -181,7 +181,7 @@ Leave the page with **CANCEL** on the radio (everything returns to normal), or *
 |---|---|
 | Computer does not see the radio | Use a data cable, another USB port, power switch ON, install the CH340 driver |
 | `Failed to connect to ESP32` | Unplug and replug, retry; run the command again |
-| Flash finished but screen stays black | Open an issue with your board photos; the backlight polarity can be changed in the source (`blActiveHigh`) |
+| Flash finished but screen stays black | Open an issue with your board photos; the backlight polarity can be changed in the source (`BL_ACTIVE_HIGH_DEFAULT` near the top of `src/main.cpp`) |
 | No sound | Check the volume and that the radio is not muted (long-press the knob) |
 | Web page will not open | Make sure the computer is on the same WiFi, or on MIKA-ATS25X1-UPDATE; try `http://192.168.4.1` |
 | Want the stock firmware back | Flash `ats25x1_backup.bin` as shown above |
