@@ -50,11 +50,15 @@ pio --version
 ---
 
 ## Part 3: Get the firmware folder
-8. Download **ats25x1_retro.zip** from our chat. It goes in your **Downloads** folder.
-9. Double-click the zip in Finder. A folder called **ats25x1_retro** appears.
+8. Get the firmware folder from GitHub (paste, Return). If the Mac offers to install the developer tools, say yes and run the line again afterwards:
+```
+cd ~/Downloads && git clone https://github.com/DarthShibas/MIKA-ATS25X1
+```
+   (No `git`? On the GitHub page of the project click the green **Code** button, then **Download ZIP**, and double-click the zip in Finder.)
+9. A folder called **MIKA-ATS25X1** is now in your **Downloads** folder.
 10. Tell Terminal to go into that folder (paste, Return):
 ```
-cd ~/Downloads/ats25x1_retro
+cd ~/Downloads/MIKA-ATS25X1
 ```
 
 ---
@@ -109,7 +113,7 @@ pio run -t upload --upload-port YOUR-PORT
 22. The radio shows a splash screen with a row of amber blocks, then asks you to **tap the corner markers** (touch calibration). Tap each marker with your fingertip.
 23. You'll see the dial. Turn the knob to tune. Tap the keys at the bottom.
 
-To redo the touch calibration later: hold the knob pressed while you turn the radio on, or go MENU > TOUCH CAL > RUN.
+To redo the touch calibration later: hold the knob pressed while you turn the radio on, (the old TOUCH CAL menu entry is gone).
 
 **Antenna switch on the back:** one side is **FM/SW** (use the telescopic antenna), the other side says **SSB LW MW** (uses the little built-in antenna for long wave and medium wave). If MW or LW sounds weak, flip this switch.
 
@@ -122,7 +126,7 @@ Once the new firmware is on your radio, you never need the cable again. The radi
 1. Open **Terminal**.
 2. Go to the folder and run the helper (paste, Return, one at a time):
 ```
-cd ~/Downloads/ats25x1_retro
+cd ~/Downloads/MIKA-ATS25X1
 ```
 ```
 bash make_update.sh
@@ -155,23 +159,19 @@ If your home WiFi is switched off or too far away, the radio just uses its own W
 ---
 
 ## Part 9d: Installing a newer version when you already have an older one
-You do **not** have to start over. Your folder `~/Downloads/ats25x1_retro` already has the downloaded parts inside it (the hidden `.pio` folder), which is what makes later builds quick.
+The easy way needs no Mac at all: on the radio go **MENU > SYSTEM > FW UPDATE**. The radio checks GitHub over your home WiFi, downloads the newest version, installs it and restarts. (Set your home WiFi first under MENU > WIFI > WIFI CHANGE.)
 
-1. Download the new **ats25x1_retro.zip** from the chat. Leave it in **Downloads**.
-2. In Terminal, put the new files over the old ones (paste, Return). This keeps the `.pio` folder:
+If you prefer the Mac: in Terminal run these one at a time. This keeps the hidden `.pio` folder, so the build is quick.
 ```
-cd ~/Downloads && unzip -o ats25x1_retro.zip
+cd ~/Downloads/MIKA-ATS25X1
 ```
-   If your Mac named the new download something like `ats25x1_retro 2.zip`, put that exact name in quotes instead: `unzip -o "ats25x1_retro 2.zip"`.
-3. Go in and build the update file (paste, Return, one at a time):
 ```
-cd ~/Downloads/ats25x1_retro
+git pull
 ```
 ```
 bash make_update.sh
 ```
-   A file like **ats25x1_update_vX.Y.bin** appears on your Desktop.
-4. Send it to the radio with the browser (Part 9b/9c) **or** with the USB cable (`pio run -t upload --upload-port YOUR-PORT`, Part 7). Either way works.
+A file like **ats25x1_update_vX.Y.bin** appears on your Desktop. Send it to the radio with the browser (**MENU > WIFI > BROWSER UPDATE**, Part 9b/9c) or with the USB cable (`pio run -t upload --upload-port YOUR-PORT`, Part 7).
 
 Your saved stations, settings and touch calibration stay on the radio. New settings start with sensible defaults.
 
