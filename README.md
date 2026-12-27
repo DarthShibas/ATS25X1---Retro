@@ -1,8 +1,8 @@
 # MIKA ATS25X1 firmware
 
-Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob). It gives the radio a analogue-dial look, a much more stable FM RDS display, and a built-in web page for updating and setting up the radio from any browser.
+Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob). It gives the radio a analogue-dial look, a much more stable FM RDS display, and over-the-air updates: once it is installed you never need a cable or a computer again. On the radio choose **MENU > SYSTEM > FW UPDATE** and it downloads and installs the newest version from this page by itself. (A browser update page is still there as a backup, and it also sets up the radio.)
 
-**Features:** FM with RDS (station name, call letters, radio text, genre), AM, shortwave and SSB (LSB/USB), 36 presets, seek scan, shortwave station guide with best-bands-now hint, update from GitHub, sleep timer, clock and weather over WiFi, several themes, battery readout, and over-the-air updates from your browser.
+**Features:** FM with RDS (station name, call letters, radio text, genre), AM, shortwave and SSB (LSB/USB), 36 presets, seek scan, shortwave station guide with best-bands-now hint, over-the-air update from GitHub (FW UPDATE), sleep timer, clock and weather over WiFi, several themes, battery readout, and a browser page for settings and manual updates.
 
 > This is a hobby project written for one radio and tested by one person. Always make a backup of the stock firmware first (step 1 below). You can always go back to it.
 
