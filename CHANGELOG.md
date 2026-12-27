@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.41
+- The screensaver shows the battery: a symbol and the percent under the weather, with the green bolt while charging.
+
 ## 6.40
 - Touching the frequency or the dial now acts when you let go: a tap tunes (or opens the keypad), a hold of about a second saves the station or rescans the graph. Before, the touch tuned the moment the finger landed, so holding still changed the frequency.
 

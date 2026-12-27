@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v6.40 for the ATS25X1
+# MIKA v6.41 for the ATS25X1
 
 Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob): an analogue-dial look, a much more
 stable RDS display, and updates over the air. Independent and unofficial.
@@ -19,12 +19,12 @@ stable RDS display, and updates over the air. Independent and unofficial.
 - **Three dials:** Classic, Graph (a scan of the band) and Trend (signal strength over time)
 - **Thirteen themes:** Default, Spring, Summer, Autumn, Winter, Sunset, Neon, Holidays, Halloween, Shiba Inu, Fri 13, Night Red and
   Night Green
-- **Clock and weather** over WiFi, screensaver, night dimming and a sleep timer
+- **Clock and weather** over WiFi, screensaver with time, weather and battery, night dimming and a sleep timer
 - **A page in the browser** for settings, presets, station names, and backup and restore
 
-## New in v6.40
+## New in v6.41
 
-- A tap on the dial or the frequency tunes; holding it no longer changes the frequency first
+- The screensaver shows the battery percent
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 

@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.40"
+#define FW_VERSION "6.41"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -3918,6 +3918,22 @@ static int svX = 40, svY = 60, svDx = 2, svDy = 1;
 static uint32_t svAt = 0;
 static uint16_t svFrame = 0;
 static int svWx = 0, svWdir = 1;                         // walking character position inside the saver picture
+static void saverBattery(int x, int y) {         // battery symbol and percent on the screensaver
+  bool low = (!charging && batP <= 15 && batV > 2.5f);
+  uint16_t outline = low ? C_RED : C_CREAM, c = low ? C_RED : C_AMBER;
+  saverSpr.drawRect(x, y, 24, 11, outline);
+  saverSpr.fillRect(x + 24, y + 3, 2, 5, outline);
+  for (int i = 0; i < 4; i++) if (batP >= (uint8_t)(i * 25 + 8) || (low && i == 0)) saverSpr.fillRect(x + 2 + i * 5, y + 2, 4, 7, c);
+  if (charging) {
+    saverSpr.fillTriangle(x + 14, y + 1, x + 8, y + 6, x + 13, y + 6, C_GREEN);
+    saverSpr.fillTriangle(x + 11, y + 5, x + 17, y + 5, x + 10, y + 10, C_GREEN);
+  }
+  char b[8]; snprintf(b, sizeof b, "%u%%", (unsigned)batP);
+  saverSpr.setTextDatum(ML_DATUM);
+  saverSpr.setTextColor(low ? C_RED : C_CREAM, C_BG);
+  saverSpr.drawString(b, x + 32, y + 6, 2);
+  saverSpr.setTextDatum(TL_DATUM);
+}
 static void saverDraw() {
   saverSpr.fillSprite(C_BG);
   saverSpr.drawFastHLine(0, SV_H - 3, SV_W, C_BRASS);                              // ground line
@@ -3937,6 +3953,7 @@ static void saverDraw() {
     saverSpr.setTextColor(C_DIM, C_BG);
     saverSpr.drawString("NO WEATHER YET", 4, 32, 2);
   }
+  saverBattery(4, 60);
   saverSpr.setSwapBytes(true);
   drawMika(saverSpr, SV_W - 4 - MIKA_SMALL_W, 0, MIKA_SMALL, MIKA_SMALL_W);   // MIKA icon, version underneath
   saverSpr.setTextDatum(TC_DATUM);
