@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.36"
+#define FW_VERSION "6.37"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -538,7 +538,7 @@ static void loadSettings() {
   seekLvl = prefs.getUChar("seekl", 1); if (seekLvl > 2) seekLvl = 1;
   fmSnd = prefs.getUChar("fmsnd", 0); if (fmSnd > 2) fmSnd = 0;
   swGuide = prefs.getUChar("swg", 1) & 1;
-  syncIdx  = 3;                                          // clock and weather refresh every 30 minutes (automatic)
+  syncIdx  = 1;                                          // clock and weather refresh every 10 minutes (automatic)
   saverIdx = prefs.getUChar("saver", 0);
   tzIdx    = prefs.getUChar("tz", 0);
   unitsF   = prefs.getUChar("unitf", 1);

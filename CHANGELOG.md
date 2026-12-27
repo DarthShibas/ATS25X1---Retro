@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.37
+- Weather now refreshes every 10 minutes (it was every 30). The clock is checked at the same time. A failed update is retried after 2 minutes.
+
 ## 6.36
 - A new MIKA icon, a Shiba Inu instead of the fox: on the start screens, the screensaver and the FIRMWARE UPDATE screen.
 

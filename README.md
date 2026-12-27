@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v6.36 for the ATS25X1
+# MIKA v6.37 for the ATS25X1
 
 Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob): an analogue-dial look, a much more
 stable RDS display, and updates over the air. Independent and unofficial.
@@ -22,9 +22,9 @@ stable RDS display, and updates over the air. Independent and unofficial.
 - **Clock and weather** over WiFi, screensaver, night dimming and a sleep timer
 - **A page in the browser** for settings, presets, station names, and backup and restore
 
-## New in v6.36
+## New in v6.37
 
-- A new MIKA icon, a Shiba Inu, on the start screens, the screensaver and the FIRMWARE UPDATE screen
+- The weather refreshes every 10 minutes instead of every 30
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -148,7 +148,7 @@ Your home WiFi is used for the clock, weather and the update page. The password 
 
 ### Handy screens
 
-- **MENU:** touch the **MENU** key. Pages: DISPLAY, RADIO, SETTINGS (plus the WIFI menu). Technical settings (knob direction, backlight polarity, SSB tuning direction, hardware mute pin, RDS accuracy, seek level, FM sound, time zone and more) are no longer in the menu; the clock, weather, battery and charge detection run by themselves. The rarely needed ones can still be changed on the update web page (see [The web page](#the-web-page)). Leaving the menu always returns to page 1 next time.
+- **MENU:** touch the **MENU** key. Pages: DISPLAY, RADIO, SETTINGS (plus the WIFI menu). Technical settings (knob direction, backlight polarity, SSB tuning direction, RDS accuracy, seek level, FM sound, time zone and more) are no longer in the menu; the clock, weather, battery and charge detection run by themselves. The rarely needed ones can still be changed on the update web page (see [The web page](#the-web-page)). Leaving the menu always returns to page 1 next time.
 - **SYSTEM key (bottom of menu page 1):** system information (version, memory, battery, time left, WiFi) and the **FW UPDATE** key.
 - **Type a frequency:** touch the big frequency on the main screen. Type it with a dot for MHz (`99.5`, `9.65`). Without a dot, FM takes tenths of a MHz (`995`) and AM/SW takes kHz (`9650`). GO tunes, CANCEL leaves.
 - **PRESET SCAN (MENU > RADIO):** plays each saved preset for 6 seconds in turn. Touch the screen or turn the knob to stop on the one you like.
