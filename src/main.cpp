@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.33"
+#define FW_VERSION "6.34"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -3515,10 +3515,12 @@ static void ghScreen(const char *l1, const char *l2, const char *l3, uint16_t co
   tft.fillScreen(C_BG);
   tft.fillRect(0, 0, 320, 20, C_PANEL);
   tft.drawFastHLine(0, 20, 320, C_BRASS);
-  txt("UPDATE FROM GITHUB", 8, 10, 2, C_AMBER, C_PANEL, ML_DATUM);
-  if (l1) txt(l1, 160, 70, 4, col, C_BG, MC_DATUM, 300);
-  if (l2) txt(l2, 160, 110, 2, C_CREAM, C_BG, MC_DATUM, 310);
-  if (l3) txt(l3, 160, 140, 2, C_DIM, C_BG, MC_DATUM, 310);
+  txt("MIKA ATS25X1", 8, 10, 2, C_AMBER, C_PANEL, ML_DATUM);
+  txt("FIRMWARE UPDATE", 312, 10, 2, C_CREAM, C_PANEL, MR_DATUM);
+  drawMika(tft, 160 - MIKA_BIG_W / 2, 28, MIKA_BIG, MIKA_BIG_W);
+  if (l1) { uint8_t f = (tft.textWidth(l1, 4) <= 300) ? 4 : 2; txt(l1, 160, 110, f, col, C_BG, MC_DATUM, 310); }   // big text, smaller if it would not fit
+  if (l2) txt(l2, 160, 138, 2, C_CREAM, C_BG, MC_DATUM, 310);
+  if (l3) txt(l3, 160, 158, 2, C_DIM, C_BG, MC_DATUM, 310);
 }
 static int ghKeys(const char *k1, const char *k2, uint32_t ms) {   // draws one or two keys, returns 0 / 1 for the one tapped, -1 on timeout
   if (k2) { drawKey(2, 196, 156, 40, k1, nullptr, false); drawKey(162, 196, 156, 40, k2, nullptr, false); }
@@ -3539,8 +3541,8 @@ static int ghKeys(const char *k1, const char *k2, uint32_t ms) {   // draws one 
 static void ghProgress(uint32_t done, uint32_t total) {
   int w = total ? (int)((uint64_t)done * 300 / total) : 0;
   if (w > 300) w = 300;
-  tft.drawRect(8, 160, 304, 14, C_BRASS);
-  tft.fillRect(10, 162, w, 10, C_AMBER);
+  tft.drawRect(8, 164, 304, 14, C_BRASS);
+  tft.fillRect(10, 166, w, 10, C_AMBER);
   char t[24]; snprintf(t, sizeof t, "%u%%", (unsigned)(total ? (uint64_t)done * 100 / total : 0));
   txt(t, 160, 186, 2, C_CREAM, C_BG, MC_DATUM, 80);
 }

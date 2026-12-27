@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.34
+- FIRMWARE UPDATE screen redesigned: MIKA fox, a title bar with the name, and text that shrinks to fit so "CHECKING FOR UPDATES ..." is no longer cut off at the edge.
+
 ## 6.33
 - Long-press the band graph (the dial in GRAPH style) to scan the band again right away. It is silent while it sweeps and returns to your station.
 
