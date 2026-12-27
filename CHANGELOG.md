@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.40
+- Touching the frequency or the dial now acts when you let go: a tap tunes (or opens the keypad), a hold of about a second saves the station or rescans the graph. Before, the touch tuned the moment the finger landed, so holding still changed the frequency.
+
 ## 6.39
 - The green RDS indicator is back. Since 6.30 the volume area was cleared too far to the left and wiped the RDS label each time the top bar was redrawn. (The 6.38 change to the RDS set-up is harmless and stays.)
 

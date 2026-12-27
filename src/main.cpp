@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.39"
+#define FW_VERSION "6.40"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -291,6 +291,7 @@ static uint32_t lastActivity = 0, sleepAt = 0;
 static bool     dimmed = false, sleepWarned = false, batBlink = false;
 static uint8_t  batWarnLevel = 0, batWarnEvent = 0;
 static char     ptyStr[20] = "", stInfo[34] = "";
+static bool     mainPending = false;                    // a touch on the frequency or dial waits for release (tap) or 0.8 s (hold)
 static bool     memPending = false;                     // a touch on a memory slot waits for release (tap) or 0.8 s (hold)
 static uint16_t memPx = 0, memPy = 0;
 
@@ -4335,13 +4336,15 @@ void loop() {
   if (te == 1) {                                               // the first touch only wakes a dimmed screen
     if (!wake()) {
       if (screen == SCR_MEM && memSlotHit(tx, ty)) { memPending = true; memPx = tx; memPy = ty; }   // wait: tap = recall, hold = store
+      else if (screen == SCR_MAIN && ty >= 24 && ty <= 174 && !(ty <= 74 && (tx <= 38 || tx >= 282))) { mainPending = true; memPx = tx; memPy = ty; }   // frequency and dial: tap = act when you let go, hold = store / rescan
       else onTouch(tx, ty);
     }
   } else if (te == 2) {
     bool wasDim = dimmed; wake();
-    if (!wasDim) { memPending = false; onLongPress(tx, ty); }
+    if (!wasDim) { memPending = false; mainPending = false; onLongPress(tx, ty); }
   } else if (te == 3) {
     if (memPending) { memPending = false; onTouch(memPx, memPy); }
+    else if (mainPending) { mainPending = false; if (screen == SCR_MAIN) onTouch(memPx, memPy); }
   }
 
   bgService(now);
