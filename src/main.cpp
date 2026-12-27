@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.34"
+#define FW_VERSION "6.35"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -244,7 +244,13 @@ static uint8_t bandForFreq(uint32_t hz, uint8_t m) {
 }
 
 // ================================================================ GLOBALS
-SI4735 rx;
+// LSB <-> USB only needs a different sideband flag in the next tune command. The library's setSSB() powers the chip up again
+// for that (a pop each time), and keeps the flag protected, so a tiny subclass sets it directly.
+class SiRadio : public SI4735 {
+ public:
+  void setSideband(uint8_t usblsb) { currentSsbStatus = usblsb; }
+};
+SiRadio rx;
 TFT_eSPI tft = TFT_eSPI();
 TFT_eSprite dialSpr = TFT_eSprite(&tft);
 Preferences prefs;
@@ -806,7 +812,12 @@ static void applyMode() {                       // full (re)configuration of the
 #if SSB_ENABLED
     if (chipMode == CM_FM) { rx.setAM(minK, maxK, curK, 1); chipMode = CM_AM; }
     if (!ssbLoaded) loadSSB();
-    rx.setSSB(minK, maxK, curK, 1, (mode == M_LSB) ? 1 : 2);
+    if (chipMode == CM_SSB && ssbLoaded) {                       // already in SSB: just flip the sideband, no chip power-up
+      rx.setSideband((mode == M_LSB) ? 1 : 2);
+      rx.setFrequency(curK);
+    } else {
+      rx.setSSB(minK, maxK, curK, 1, (mode == M_LSB) ? 1 : 2);
+    }
     rx.setSSBBfo(bfoValue());
     chipMode = CM_SSB;
 #endif

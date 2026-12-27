@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.35
+- Pop when switching LSB <-> USB: the chip was powered up again for every sideband change. The sideband is now simply changed in the next tune command, with no power-up.
+
 ## 6.34
 - FIRMWARE UPDATE screen redesigned: MIKA fox, a title bar with the name, and text that shrinks to fit so "CHECKING FOR UPDATES ..." is no longer cut off at the edge.
 
