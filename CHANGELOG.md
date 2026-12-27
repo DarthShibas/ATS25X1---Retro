@@ -2,6 +2,9 @@
 
 Each new version appears on the Releases page. Older versions are not kept.
 
+## 6.39
+- The green RDS indicator is back. Since 6.30 the volume area was cleared too far to the left and wiped the RDS label each time the top bar was redrawn. (The 6.38 change to the RDS set-up is harmless and stays.)
+
 ## 6.38
 - RDS: the chip's RDS decoder is now switched on again after the chip has settled, at power-on and after every change to FM. A setting sent too early after a chip power-up could be lost, which would leave the green RDS indicator off.
 

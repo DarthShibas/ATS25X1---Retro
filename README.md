@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v6.38 for the ATS25X1
+# MIKA v6.39 for the ATS25X1
 
 Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob): an analogue-dial look, a much more
 stable RDS display, and updates over the air. Independent and unofficial.
@@ -22,9 +22,9 @@ stable RDS display, and updates over the air. Independent and unofficial.
 - **Clock and weather** over WiFi, screensaver, night dimming and a sleep timer
 - **A page in the browser** for settings, presets, station names, and backup and restore
 
-## New in v6.38
+## New in v6.39
 
-- The RDS decoder is switched on again after the radio has settled, so the green RDS indicator comes back
+- The green RDS indicator at the top of the screen is back
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 

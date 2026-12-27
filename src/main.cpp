@@ -68,7 +68,7 @@ template <class G> static void drawMika(G &g, int x, int y, const uint16_t *d, i
 #define SSB_ENABLED 0
 #endif
 
-#define FW_VERSION "6.38"
+#define FW_VERSION "6.39"
 
 // ================================================================ CONFIG
 // ---- pins (stock defaults) ----
@@ -1434,7 +1434,7 @@ static void drawStatus() {
     snprintf(s, sizeof s, "B%+d", (int)bfoTrim);                         // SSB fine tune (BFO offset in Hz)
     txt(s, 150, 10, 2, C_BG, C_AMBER, ML_DATUM, 72);
   } else {
-    tft.fillRect(144, 0, 84, 20, C_PANEL);
+    tft.fillRect(172, 0, 56, 20, C_PANEL);                               // (not further left: the RDS label sits at x 144)
     if (focusVol) txt(s, 178, 10, 2, C_BG, C_AMBER, ML_DATUM, 48);
     else txt(s, 178, 10, 2, muted ? C_RED : C_CREAM, C_PANEL, ML_DATUM, 48);
   }
