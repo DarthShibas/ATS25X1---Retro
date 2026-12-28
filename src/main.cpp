@@ -1,25 +1,26 @@
 /*
-  MIKA ATS25X1  -  minimal, flicker-free firmware
+  MIKA ATS25X1  -  firmware for the ATS25X1 receiver
   ---------------------------------------------------------------
   Hardware : ESP32 (classic) + Si4732 + ILI9341 320x240 + XPT2046 touch
              + rotary encoder with push switch + LiPo battery
-  Features : FM + RDS, AM (LW/MW/SW), SSB (LSB/USB), 36 memory presets,
-             battery readout, touch + encoder control, amber/brass look
-  No WiFi, no decoders, no web server - on purpose.
+  Features : FM + RDS, AM (LW/MW/SW), SSB (LSB/USB) with BFO fine tuning, 36 memory presets,
+             battery readout, touch + encoder control, 13 themes, clock and weather over WiFi,
+             over-the-air updates from GitHub (SYSTEM > FW UPDATE) and a settings web page.
+  WiFi is only used for the clock, weather, updates and the web page.
 
   Pin numbers are the defaults from the stock Harduino setting.ini.
   Controls
-    Encoder turn        : tune  (or volume when VOL is selected)
-    Encoder short press : switch between TUNE and VOL
+    Encoder turn        : tune  (or volume / BFO when that is selected)
+    Encoder short press : tune -> volume -> (SSB only) BFO -> tune
     Encoder long press  : mute / unmute
-    MENU > WIFI > BROWSER UPDATE : update the firmware from any browser (Chrome, Edge, Firefox, Safari),
-                          over the radio's own WiFi or over your home WiFi (http://mika-ats25x1.local)
-    SCOPE (tap S-meter) : band sweep spectrum + waterfall, tap a signal to tune it
-    MENU                : brightness, screen dimming, sleep timer, themes, AGC/attenuator, ...
+    MENU                : display, radio and settings pages, and the WIFI menu
+    MENU > SYSTEM       : system information and FW UPDATE (over the air)
+    MENU > WIFI > BROWSER UPDATE : update from a browser (http://mika-ats25x1.local) and change every setting
     Touch               : BAND / MODE / STEP / MEM / MENU keys, <<  >> keys
                           (seek on FM and MW, fast-tune elsewhere),
-                          tap the dial to jump to a frequency,
-                          tap the VOL area in the top bar to mute
+                          tap the dial to jump to a frequency, hold the graph to scan the band again,
+                          tap the big frequency to type one, hold it to save a preset,
+                          tap the VOL area in the top bar to mute, tap the S-meter for the band scope
 */
 
 #include <Arduino.h>

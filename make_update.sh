@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the firmware and puts a ready-to-upload update file on your Desktop.
-# Usage (in Terminal, inside the ats25x1_retro folder):   bash make_update.sh
+# Usage (in Terminal, inside the MIKA-ATS25X1 folder):   bash make_update.sh
 set -e
 cd "$(dirname "$0")"
 export PATH="$PATH:$HOME/.platformio/penv/bin"
