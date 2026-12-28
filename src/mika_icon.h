@@ -1,4 +1,4 @@
-// MIKA icon, a Shiba Inu, as RGB565 pictures (0xF8F8 = transparent). Drawn by cps/icons.py of KITSUNE-RT-4D.
+// MIKA icon, a Shiba Inu, as RGB565 pictures (0xF8F8 = transparent). Drawn by cps/icons.py of KITSUNE-Amateur-Radio-CPS.
 #pragma once
 #include <Arduino.h>
 #define MIKA_KEY 0xF8F8

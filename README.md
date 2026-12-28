@@ -5,8 +5,8 @@
 Custom firmware for the **MIKA ATS25X1** receiver (ESP32 + Si4732, 320x240 touch screen, rotary knob): an analogue-dial look, a much more
 stable RDS display, and updates over the air. Independent and unofficial.
 
-> This is a hobby project written for one radio and tested by one person. Always make a backup of the stock firmware first (step 1 of
-> [Install](#install)). You can always go back to it.
+> This is a personal project, written for one radio and tested by one person. Anyone is welcome to use it, at their own risk. Always make a backup of the
+> stock firmware first (step 1 of [Install](#install)). You can always go back to it.
 
 ## Highlights
 
@@ -198,8 +198,9 @@ this page belongs to the current version.
 
 | Radio | Firmware |
 |---|---|
+| The Mac program for all of them | [KITSUNE-Amateur-Radio-CPS](https://github.com/DarthShibas/KITSUNE-Amateur-Radio-CPS) |
 | Radtel RT-752 | [MIKA-RT-752](https://github.com/DarthShibas/MIKA-RT-752) |
 | Radtel RT-890 | [MIKA-RT-890](https://github.com/DarthShibas/MIKA-RT-890) |
-| Radtel RT-4D, and the Mac program for all of them | [KITSUNE-RT-4D](https://github.com/DarthShibas/KITSUNE-RT-4D) |
+| Radtel RT-4D | [KITSUNE-RT-4D](https://github.com/DarthShibas/KITSUNE-RT-4D) |
 | KSUN UV60D (Quansheng UV-K5) | [KITSUNE-UV-60D](https://github.com/DarthShibas/KITSUNE-UV-60D) |
 | MIKA ATS25X1, a receiver | [MIKA-ATS25X1](https://github.com/DarthShibas/MIKA-ATS25X1) |
