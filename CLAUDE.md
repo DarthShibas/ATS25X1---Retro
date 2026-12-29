@@ -34,6 +34,9 @@ transmits**, **What it can't do**, **Build**, **The other radios**, **License**.
   the frequency. Held digits: 0 FM broadcast, 1 scan, 2 A/B, 3 channels or VFO, 4 copy frequency, 5 weather, 6 power, 7 VOX, 8 reverse
 - **Power:** Low 1 W, Medium half of High, High all the radio has. No others, on every radio we have and every new one. They are fixed in the
   firmware: nobody has to measure or set anything. GMRS 8 to 14: at most half a watt, narrow; a radio that can't do that reliably stays below
+- **Spectrum:** opening it, another band (2 and 5), and UP or DOWN held scan the whole band once, from its lower to its upper end, whatever is
+  heard on the way. It shows SCAN and how far it is, and at the end how many peaks there are. Then the picture stays. UP and DOWN go from peak
+  to peak and listen. 6 and 9 raise and lower the red line at once, 3 dB each, 0 to 40 dB above the noise
 - **FM broadcast:** 40 stations with names, RDS where the chip has it
 - **Update mode:** hold PTT and switch on. The maker's own loader is never overwritten
 - **Lamp:** green while a computer reads, red while it writes, flashing during an update and while scanning ("Scan lamp", on as standard)
